@@ -21,7 +21,7 @@ refactor**. Es flip de un flag + creación de una página + (opcional) FAQs y se
 | `faqs.ts` | FAQs por sub-marca. Cada práctica con su bloque. |
 | `perspectivas-preview.ts` | Artículos del blog (placeholder hasta Fase 3 con Content Collections). |
 | `sectores.ts` | Sectores con experiencia. Compartidos entre todas las prácticas. |
-| `cursos-preview.ts` | Catálogo de cursos. Mezcla gratis / online / presencial. |
+| `cursos/` | Fuente única de cursos: un archivo por curso (precio, fecha, cupo, temario, condiciones), `formato.ts` arma etiquetas y JSON-LD, `index.ts` exporta la lista. Pruebas: `node --test src/data/cursos/cursos.test.ts`. |
 | `nav.ts` | Items de navegación. |
 
 ## Taxonomía de marcas

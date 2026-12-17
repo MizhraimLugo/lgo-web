@@ -1,29 +1,40 @@
 ---
-// Plantilla dinámica para los cursos del catálogo con página estándar
-// (los de cursos-preview.ts sin customPage).
+// Plantilla de los cursos del catálogo. Lee todo de src/data/cursos/:
+// para cambiar precio, fecha, temario o condiciones se edita solo el archivo
+// del curso.
 //
-// Para cada uno genera una página landing con hero + descripción extendida +
-// outcomes + lista de espera. Cuando el curso esté disponible, solo cambia el
-// formatLabel y el CTA en cursos-preview.ts.
+// Con estado lista-espera la página se ve como antes (sin fecha ni precio).
+// En cualquier otro estado aparecen la etiqueta con fecha, los datos clave,
+// el temario y las condiciones. El botón de pago solo aparece con
+// inscripciones-abiertas y liga de pago (OT-2).
 
 import Base from '@layouts/Base.astro';
 import AvisoSimplificado from '@components/AvisoSimplificado.astro';
 import { business } from '@data/business';
-import { cursos, templatedCourses, type Course } from '@data/cursos-preview';
+import {
+  cursos,
+  type Curso,
+  aceptaPago,
+  datosClave,
+  etiquetaPagina,
+  jsonLdEdicion,
+  textoCta,
+  urlCurso
+} from '@data/cursos/index.ts';
 
 export async function getStaticPaths() {
-  return templatedCourses().map((course) => ({
+  return cursos.map((course) => ({
     params: { slug: course.slug },
     props: { course }
   }));
 }
 
-interface Props { course: Course }
+interface Props { course: Curso }
 const { course } = Astro.props;
 
-const path = course.url;
-const title = `${course.name} | Curso de Grupo LGO`;
-const description = course.blurb;
+const path = urlCurso(course);
+const title = `${course.titulo} | Curso de Grupo LGO`;
+const description = course.promesa;
 
 const formEndpoint = `https://formsubmit.co/${business.email}`;
 
@@ -33,38 +44,48 @@ const breadcrumbLd = {
   itemListElement: [
     { '@type': 'ListItem', position: 1, name: 'Inicio', item: business.url + '/' },
     { '@type': 'ListItem', position: 2, name: 'Cursos', item: business.url + '/cursos/' },
-    { '@type': 'ListItem', position: 3, name: course.name, item: business.url + path }
+    { '@type': 'ListItem', position: 3, name: course.titulo, item: business.url + path }
   ]
 };
 
 const courseLd = {
   '@context': 'https://schema.org',
   '@type': 'Course',
-  name: course.name,
-  description: course.blurb,
+  name: course.titulo,
+  description: course.promesa,
   url: business.url + path,
   provider: { '@id': `${business.url}/#organization` },
   inLanguage: 'es-MX',
-  educationalLevel: course.audience,
-  hasCourseInstance: {
-    '@type': 'CourseInstance',
-    courseMode: course.format === 'presencial' ? 'onsite' : 'online'
-  }
+  educationalLevel: course.publico,
+  ...jsonLdEdicion(course)
 };
 
 const subjectLabel =
-  course.format === 'presencial' ? 'Reserva' :
-  course.format === 'online' ? 'Lista de espera' :
+  course.formato.tipo === 'presencial' ? 'Reserva' :
+  course.formato.tipo === 'online' ? 'Lista de espera' :
   'Inscripción';
+
+const filas = datosClave(course);
+const pago = aceptaPago(course) ? course.edicion?.enlacePago : undefined;
 ---
 <Base title={title} description={description} path={path} extraJsonLd={[breadcrumbLd, courseLd]}>
 
   <!-- HERO -->
   <section class="hero section-roomy">
     <div class="container-base">
-      <span class="eyebrow reveal-up reveal-up--immediate">{course.formatLabel}</span>
-      <h1 class="reveal-up reveal-up--immediate">{course.name}</h1>
-      <p class="lead reveal-up reveal-up--immediate">{course.blurb}</p>
+      <span class="eyebrow reveal-up reveal-up--immediate">{etiquetaPagina(course)}</span>
+      <h1 class="reveal-up reveal-up--immediate">{course.titulo}</h1>
+      <p class="lead reveal-up reveal-up--immediate">{course.promesa}</p>
+      {filas.length > 0 && (
+        <dl class="datos-clave reveal-up reveal-up--immediate">
+          {filas.map((f) => (
+            <div class="datos-clave-fila">
+              <dt>{f.etiqueta}</dt>
+              <dd>{f.valor}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </div>
   </section>
 
@@ -75,17 +96,17 @@ const subjectLabel =
       <!-- Columna izquierda: descripción larga + outcomes -->
       <div class="prose-lgo">
         <span class="eyebrow">Para quién</span>
-        <h2>{course.audience}</h2>
+        <h2>{course.publico}</h2>
 
-        {course.longDescription?.map((para) => (
+        {course.descripcion.map((para) => (
           <p>{para}</p>
         ))}
 
-        {course.outcomes && course.outcomes.length > 0 && (
+        {course.resultados.length > 0 && (
           <>
             <h3 class="outcomes-title">Lo que te llevas al terminar</h3>
             <ul class="outcomes-list">
-              {course.outcomes.map((item) => (
+              {course.resultados.map((item) => (
                 <li>
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                     <polyline points="2,8 6,12 14,4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -96,17 +117,48 @@ const subjectLabel =
             </ul>
           </>
         )}
+
+        {filas.length > 0 && course.temario.length > 0 && (
+          <>
+            <h3 class="outcomes-title">Qué vemos en la sesión</h3>
+            <ol class="temario-list">
+              {course.temario.map((item) => <li>{item}</li>)}
+            </ol>
+          </>
+        )}
+
+        {filas.length > 0 && course.condiciones.length > 0 && (
+          <>
+            <h3 class="outcomes-title">Condiciones</h3>
+            <ul class="condiciones-list">
+              {course.condiciones.map((item) => <li>{item}</li>)}
+            </ul>
+          </>
+        )}
       </div>
 
-      <!-- Columna derecha: lista de espera -->
+      <!-- Columna derecha: lista de espera o, con inscripciones abiertas, pago -->
       <aside class="lista-espera">
+        {pago ? (
+          <div class="lista-espera-card">
+            <span class="eyebrow">Inscripción</span>
+            <div class="pago-acciones">
+              <a class="btn btn-primary" href={pago}>{textoCta(course)}</a>
+              <a class="pago-transferencia" href={business.whatsappUrl} target="_blank" rel="noopener">Prefiero pagar por transferencia</a>
+            </div>
+          </div>
+        ) : (
         <div class="lista-espera-card">
           <span class="eyebrow">{subjectLabel}</span>
           <h3>Apúntate a la lista de espera</h3>
+          {course.avisoListaEspera ? (
+            <p>{course.avisoListaEspera}</p>
+          ) : (
           <p>
             Te avisamos en cuanto abramos inscripciones. Sin spam, sin promociones
             cruzadas. Solo el aviso cuando el curso esté disponible.
           </p>
+          )}
           <form
             class="ws-form"
             action={formEndpoint}
@@ -140,16 +192,17 @@ const subjectLabel =
               aria-label="WhatsApp"
             />
             <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" />
-            <input type="hidden" name="curso" value={course.name} />
-            <input type="hidden" name="_subject" value={`${subjectLabel} — ${course.name}`} />
+            <input type="hidden" name="curso" value={course.titulo} />
+            <input type="hidden" name="_subject" value={`${subjectLabel} — ${course.titulo}`} />
             <input type="hidden" name="_template" value="table" />
             <input type="hidden" name="_captcha" value="false" />
             <input type="hidden" name="_next" data-next-redirect />
             <AvisoSimplificado idPrefix="curso" />
 
-            <button type="submit" class="btn btn-primary">{course.cta}</button>
+            <button type="submit" class="btn btn-primary">{textoCta(course)}</button>
           </form>
         </div>
+        )}
       </aside>
 
     </div>
@@ -165,6 +218,30 @@ const subjectLabel =
 
 <style>
   .hero h1 { max-width: 26ch; margin: 1.25rem 0 1.5rem; }
+
+  /* DATOS CLAVE */
+  .datos-clave {
+    margin: 2rem 0 0;
+    max-width: 44rem;
+    border-top: 1px solid var(--color-border);
+  }
+  .datos-clave-fila {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 1rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--color-border);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+  .datos-clave dt {
+    color: var(--color-muted);
+    font-weight: 600;
+  }
+  .datos-clave dd {
+    margin: 0;
+    color: var(--color-foreground-strong);
+  }
 
   .soon-grid {
     display: grid;
@@ -212,6 +289,42 @@ const subjectLabel =
     color: var(--color-accent-strong);
     margin-top: 4px;
     flex-shrink: 0;
+  }
+
+  /* TEMARIO Y CONDICIONES */
+  .temario-list,
+  .condiciones-list {
+    margin-top: 1.25rem;
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-width: 60ch;
+  }
+  .temario-list li,
+  .condiciones-list li {
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+  .temario-list { list-style: decimal; }
+  .condiciones-list { list-style: disc; }
+  .temario-list li::marker {
+    color: var(--color-accent-strong);
+    font-weight: 700;
+  }
+
+  /* PAGO (OT-2) */
+  .pago-acciones {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+  .pago-transferencia {
+    font-size: var(--text-sm);
+    color: var(--color-accent-strong);
+    font-weight: 600;
+    text-align: center;
   }
 
   /* LISTA DE ESPERA */
