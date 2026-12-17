@@ -257,7 +257,7 @@ test('preferencia: precio de los datos, solo tarjeta y saldo, un pago, vence al 
   assert.equal(p.expiration_date_to, '2027-02-24T23:59:59.000-06:00');
   assert.equal(p.expiration_date_from, '2027-01-10T12:00:00.000-06:00');
   assert.equal(p.back_urls.success, 'https://ejemplo.netlify.app/cursos/deducciones-que-si-cuentan/inscripcion/aprobado/');
-  assert.equal(p.notification_url, 'https://ejemplo.netlify.app/.netlify/functions/curso-webhook');
+  assert.equal(p.notification_url, 'https://ejemplo.netlify.app/.netlify/functions/curso-webhook?source_news=webhooks');
   assert.equal(p.auto_return, 'approved');
   assert.equal(cuerpoPreferencia({ curso, inscripcion: insc, base: 'http://localhost:8888', titulo: 'x', ahora: ANTES }).auto_return, undefined);
 });

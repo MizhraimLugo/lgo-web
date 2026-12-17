@@ -169,7 +169,7 @@ export function cuerpoPreferencia({ curso, inscripcion, base, titulo, ahora = ne
       pending: `${base}${ruta}/pendiente/`,
       failure: `${base}${ruta}/rechazado/`
     },
-    notification_url: `${base}/.netlify/functions/curso-webhook`,
+    notification_url: `${base}/.netlify/functions/curso-webhook?source_news=webhooks`,
     payment_methods: {
       excluded_payment_types: [
         { id: 'ticket' }, // efectivo (OXXO, 7-Eleven…)
