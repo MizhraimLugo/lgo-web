@@ -3,7 +3,7 @@ import Base from '@layouts/Base.astro';
 import CourseCard from '@components/CourseCard.astro';
 import CtaBand from '@components/CtaBand.astro';
 import { business } from '@data/business';
-import { cursos } from '@data/cursos-preview';
+import { cursos, urlCurso } from '@data/cursos/index.ts';
 
 const title = 'Cursos | Grupo LGO';
 const description =
@@ -25,8 +25,8 @@ const itemListLd = {
   itemListElement: cursos.map((c, i) => ({
     '@type': 'ListItem',
     position: i + 1,
-    url: business.url + c.url,
-    name: c.name
+    url: business.url + urlCurso(c),
+    name: c.titulo
   }))
 };
 ---
@@ -69,7 +69,7 @@ const itemListLd = {
           <span class="format-badge format-badge--gratuito">Gratuito</span>
           <div>
             <strong>Herramientas de autoservicio.</strong> Diagnósticos y calculadoras
-            interactivas para evaluar tu negocio, sin costo ni registro — en nuestra
+            interactivas para evaluar tu negocio, sin costo — en nuestra
             <a href="/herramientas/">sección de herramientas</a>.
           </div>
         </li>
@@ -78,7 +78,7 @@ const itemListLd = {
           <div>
             <strong>Contenido grabado, a tu ritmo.</strong> Módulos compactos que
             puedes ver cuando puedas, con plantillas y checklists descargables.
-            Pago único, acceso permanente.
+            Próximamente por membresía.
           </div>
         </li>
         <li>

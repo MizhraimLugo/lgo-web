@@ -1,27 +1,37 @@
 ---
-import type { Course } from '@data/cursos-preview';
+import {
+  type Curso,
+  etiquetaTarjeta,
+  muestraEdicion,
+  precioTexto,
+  textoCta,
+  urlCurso
+} from '@data/cursos/index.ts';
 
 export interface Props {
-  course: Course;
+  course: Curso;
   layout?: 'standard' | 'featured';   // featured = ancho completo, horizontal en desktop
 }
 
 const { course, layout = 'standard' } = Astro.props;
-const isFeatured = layout === 'featured';
+const tipo = course.formato.tipo;
+// Precio en la tarjeta solo cuando el curso no está en lista de espera.
+const precio = muestraEdicion(course) ? precioTexto(course.precio) : null;
 ---
-<a class={`course-card course-card--${layout}`} href={course.url} data-format={course.format}>
+<a class={`course-card course-card--${layout}`} href={urlCurso(course)} data-format={tipo}>
   <div class="course-meta">
-    <span class={`course-badge course-badge--${course.format}`}>{course.formatLabel}</span>
+    <span class={`course-badge course-badge--${tipo}`}>{etiquetaTarjeta(course)}</span>
   </div>
 
   <div class="course-body">
-    <h3 class="course-title">{course.name}</h3>
-    <p class="course-audience"><strong>Para:</strong> {course.audience}</p>
-    <p class="course-blurb">{course.blurb}</p>
+    <h3 class="course-title">{course.titulo}</h3>
+    <p class="course-audience"><strong>Para:</strong> {course.publico}</p>
+    <p class="course-blurb">{course.promesa}</p>
+    {precio && <p class="course-price">{precio}</p>}
   </div>
 
   <div class="course-footer">
-    <span class="course-cta">{course.cta} →</span>
+    <span class="course-cta">{textoCta(course)} →</span>
   </div>
 </a>
 
@@ -138,6 +148,13 @@ const isFeatured = layout === 'featured';
     margin: 0;
     flex: 1;
   }
+  .course-price {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--color-foreground-strong);
+    margin: 0;
+  }
+
   .course-card--featured .course-blurb {
     font-size: 1rem;
     line-height: 1.65;

@@ -9,17 +9,15 @@ import { business } from '@data/business';
 import { ecosystemBrands } from '@data/brands';
 import { publishedHerramientas } from '@data/herramientas';
 import { recentPosts } from '@data/perspectivas';
-import { nonFeaturedCourses } from '@data/cursos-preview';
+import { cursos } from '@data/cursos/index.ts';
 
 const title = 'Grupo LGO — Ecosistema empresarial integrado | Guadalajara, Jalisco';
 const description = business.description;
 const path = '/';
 
 const posts = await recentPosts(3);
-// El home lista solo los cursos del catálogo. El Diagnóstico (marcado como
-// `featured` en cursos-preview) ya tiene presencia propia en la sección
-// "Herramientas gratuitas" de arriba, así que aquí se omite para no duplicarlo.
-const cursos = nonFeaturedCourses();
+// El home lista los cursos del catálogo (src/data/cursos/). El Diagnóstico
+// no es un curso: vive en la sección "Herramientas gratuitas" de arriba.
 ---
 <Base title={title} description={description} path={path}>
 

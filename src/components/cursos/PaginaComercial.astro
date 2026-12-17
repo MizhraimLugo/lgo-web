@@ -1,0 +1,794 @@
+---
+// ════════════════════════════════════════════════════════════════
+//  PÁGINA COMERCIAL DE UN CURSO (OT-7)
+// ════════════════════════════════════════════════════════════════
+//
+// Estructura y textos de la maqueta aprobada; todo sale del archivo del curso
+// (src/data/cursos/<curso>.ts, bloque `comercial`). Los colores, tipografía y
+// componentes son los del sitio: la maqueta solo fija orden, textos y
+// jerarquía. Por regla de marca, el naranja queda en acentos (etiqueta,
+// botones, números, filetes); el cierre va en banda oscura y las tres pruebas
+// sobre crema con filete naranja.
+//
+// Inscripciones vigentes (estado distinto de lista-espera, sesión por venir y
+// cierre de inscripciones sin pasar, evaluado al compilar): encabezado con
+// tarjeta de precio, banda, cierre y barra fija. Si no, se quitan la fecha,
+// el bono y los botones de inscripción, y queda la lista de espera.
+
+import Base from '@layouts/Base.astro';
+import AvisoSimplificado from '@components/AvisoSimplificado.astro';
+import Faq from '@components/Faq.astro';
+import { business } from '@data/business';
+import {
+  type Curso,
+  type PaginaComercial,
+  descripcionSeo,
+  enlaceInscripcion,
+  enlaceWhatsapp,
+  inscripcionVigente,
+  jsonLdComercial,
+  montoCorto,
+  rellenar,
+  textos,
+  urlCurso
+} from '@data/cursos/index.ts';
+
+interface Props { course: Curso & { comercial: PaginaComercial } }
+const { course } = Astro.props;
+const c = course.comercial;
+
+const vigente = inscripcionVigente(course);
+const r = (t: string) => rellenar(t, course);
+const lista = (l: string[]) => textos(l, course, vigente);
+
+const path = urlCurso(course);
+const ogImage = `/og-cursos-${course.clave}.jpg`;
+const title = c.seo.titulo;
+const description = descripcionSeo(course, vigente);
+
+const inscripcion = enlaceInscripcion(course, business.whatsappUrl);
+const linkInscripcion = inscripcion.externo
+  ? { href: inscripcion.href, target: '_blank', rel: 'noopener' }
+  : { href: inscripcion.href };
+const whatsapp = enlaceWhatsapp(course, business.whatsappUrl);
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Inicio', item: business.url + '/' },
+    { '@type': 'ListItem', position: 2, name: 'Cursos', item: business.url + '/cursos/' },
+    { '@type': 'ListItem', position: 3, name: course.titulo, item: business.url + path }
+  ]
+};
+const datosLd = jsonLdComercial(
+  course,
+  { url: business.url, organizacion: business.brand },
+  { path, imagen: ogImage, vigente }
+);
+
+const precio = course.precio;
+const formEndpoint = `https://formsubmit.co/${business.email}`;
+const subjectLabel = 'Lista de espera';
+---
+<Base
+  title={title}
+  description={description}
+  path={path}
+  ogImage={ogImage}
+  extraJsonLd={[breadcrumbLd, ...datosLd]}
+>
+
+  <!-- ═══ ENCABEZADO ═══ -->
+  <section class="cc-hero band-dark" data-hero>
+    <div class="container-base cc-hero-grid">
+      <div class="cc-hero-txt">
+        {vigente && <span class="cc-tag">{r(c.etiqueta)}</span>}
+        <h1>{r(c.encabezado)}</h1>
+        <div class="cc-botones">
+          {vigente && (
+            <a class="btn btn-primary cc-btn-grande" {...linkInscripcion}>{r(c.botones.inscripcion)}</a>
+          )}
+          <a class="btn btn-ghost cc-btn-grande" href={c.botones.diagnostico.href}>{c.botones.diagnostico.texto}</a>
+        </div>
+        <p class="cc-sub"><strong>{c.subtitulo.nombre}</strong> {r(c.subtitulo.texto)}</p>
+        <p class="cc-retorno">{r(c.retorno)}</p>
+        <ul class="cc-hechos">
+          {lista(c.hechos).map((h) => <li>{h}</li>)}
+        </ul>
+      </div>
+
+      {vigente && precio && (
+        <aside class="cc-tarjeta" aria-label={c.tarjeta.titulo}>
+          <p class="cc-tarjeta-k">{c.tarjeta.titulo}</p>
+          <p class="cc-precio">
+            {montoCorto(precio)}
+            <small>{precio.moneda}{precio.ivaIncluido ? ', IVA incluido' : ''}</small>
+          </p>
+          <ul>
+            {lista(c.tarjeta.lista).map((t) => <li>{t}</li>)}
+          </ul>
+          <a class="btn btn-primary cc-btn-grande cc-btn-ancho" {...linkInscripcion}>{r(c.botones.inscripcionCorto)}</a>
+          {lista([c.tarjeta.bono]).map((t) => <p class="cc-bono">{t}</p>)}
+        </aside>
+      )}
+    </div>
+  </section>
+
+  <!-- ═══ DOLORES ═══ -->
+  <section class="section">
+    <div class="container-base">
+      <h2 class="cc-h2">{r(c.dolores.titulo)}</h2>
+      <ol class="cc-dolores">
+        {c.dolores.items.map((d) => <li>{r(d)}</li>)}
+      </ol>
+      <p class="cc-remate">
+        {c.dolores.remate.antes}<em>{c.dolores.remate.enfasis}</em>{c.dolores.remate.despues}
+      </p>
+    </div>
+  </section>
+
+  <!-- ═══ RESULTADOS ═══ -->
+  <section class="section cc-pegado">
+    <div class="container-base">
+      <h2 class="cc-h2">{r(c.resultados.titulo)}</h2>
+      <ol class="cc-resultados">
+        {course.resultados.map((o) => <li>{r(o)}</li>)}
+      </ol>
+    </div>
+  </section>
+
+  <!-- ═══ TEMARIO ═══ -->
+  <section class="section cc-pegado">
+    <div class="container-base">
+      <h2 class="cc-h2">{r(c.temario.titulo)}</h2>
+      <ol class="cc-temario">
+        {course.temario.map((t) => (
+          <li>
+            <strong>{r(t.titulo)}</strong>
+            {t.descripcion && <span>{r(t.descripcion)}</span>}
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <!-- ═══ BANDA DE LLAMADO ═══ -->
+  {vigente && (
+    <section class="cc-banda band-dark">
+      <div class="container-base cc-banda-grid">
+        <p>{r(c.banda.texto)} <strong>{r(c.banda.enfasis)}</strong></p>
+        <a class="btn btn-primary cc-btn-grande" {...linkInscripcion}>{r(c.botones.inscripcionCorto)}</a>
+      </div>
+    </section>
+  )}
+
+  <!-- ═══ TU LUGAR INCLUYE ═══ -->
+  <section class="section band-cream">
+    <div class="container-base cc-incluye">
+      <div>
+        <h2 class="cc-h2">{r(c.incluye.titulo)}</h2>
+        <ul class="cc-lista">
+          {lista(c.incluye.items).map((i) => <li>{i}</li>)}
+        </ul>
+      </div>
+      <div class="cc-respaldo band-dark">
+        <strong>{r(c.incluye.respaldo.titulo)}</strong>
+        <p>{r(c.incluye.respaldo.texto)}</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ ¿ES PARA TI? ═══ -->
+  <section class="section">
+    <div class="container-base">
+      <h2 class="cc-h2">{r(c.paraQuien.titulo)}</h2>
+      <div class="cc-para">
+        <div class="cc-para-si">
+          <h3>{r(c.paraQuien.si.titulo)}</h3>
+          <ul>{c.paraQuien.si.items.map((i) => <li>{r(i)}</li>)}</ul>
+        </div>
+        <div class="cc-para-no">
+          <h3>{r(c.paraQuien.no.titulo)}</h3>
+          <ul>{c.paraQuien.no.items.map((i) => <li>{r(i)}</li>)}</ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ DETRÁS DEL CURSO ═══ -->
+  <section class="section cc-pegado">
+    <div class="container-base">
+      <h2 class="cc-h2">{r(c.detras.titulo)}</h2>
+      <div class="cc-detras">
+        {c.detras.items.map((d) => (
+          <div>
+            {d.href ? <a href={d.href}><strong>{d.nombre}</strong></a> : <strong>{d.nombre}</strong>}
+            <p>{r(d.texto)}</p>
+          </div>
+        ))}
+      </div>
+      {course.instructor && <p class="cc-imparte">{r(c.detras.imparte)}</p>}
+    </div>
+  </section>
+
+  <!-- ═══ TRES PRUEBAS ═══ -->
+  <section class="section band-cream">
+    <div class="container-base cc-pruebas">
+      <div>
+        <h2 class="cc-h2">{r(c.pruebas.titulo)}</h2>
+        {c.pruebas.parrafos.map((p) => <p class="cc-pruebas-p">{r(p)}</p>)}
+        {vigente && (
+          <a class="btn btn-primary cc-btn-grande" {...linkInscripcion}>{r(c.botones.inscripcion)}</a>
+        )}
+      </div>
+      <ul class="cc-pruebas-lista">
+        {c.pruebas.items.map((p) => (
+          <li><strong>{r(p.titulo)}</strong>{r(p.texto)}</li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- ═══ PREGUNTAS FRECUENTES ═══ -->
+  <section class="section" id="preguntas">
+    <div class="container-base cc-faq">
+      <Faq
+        title={r(c.preguntas.tituloDeducciones)}
+        items={c.preguntas.deducciones.map((q) => ({ q: r(q.pregunta), a: r(q.respuesta) }))}
+      />
+      <div class="cc-faq-curso">
+        <Faq
+          title={r(c.preguntas.tituloCurso)}
+          items={c.preguntas.curso.map((q) => ({ q: r(q.pregunta), a: r(q.respuesta) }))}
+        />
+      </div>
+      <p class="cc-nota">{r(c.preguntas.nota)}</p>
+    </div>
+  </section>
+
+  <!-- ═══ CIERRE ═══ -->
+  {vigente && (
+    <section class="section cc-cierre band-dark" id="cierre" data-cierre>
+      <div class="container-base">
+        <h2>{r(c.cierre.titulo)}</h2>
+        <p class="cc-cierre-linea">{lista([c.cierre.linea])}</p>
+        <p class="cc-cierre-linea">
+          {lista([c.cierre.bono]).map((t) => <strong>{t}</strong>)} {lista([c.cierre.vigencia])}
+        </p>
+        <a class="btn btn-primary cc-btn-grande cc-btn-cierre" {...linkInscripcion}>{r(c.botones.inscripcion)}</a>
+        <p class="cc-transferencia">
+          <a href={whatsapp} target="_blank" rel="noopener">{r(c.cierre.transferencia)}</a>
+        </p>
+      </div>
+    </section>
+  )}
+
+  <!-- ═══ LISTA DE ESPERA ═══ -->
+  <section class="section cc-espera" id="lista-espera" data-espera>
+    <div class="container-base">
+      <div class="cc-espera-card">
+        {vigente ? (
+          <h2>{r(c.listaEspera.titulo)}</h2>
+        ) : (
+          <>
+            <h2>Apúntate a la lista de espera</h2>
+            {course.avisoListaEspera && <p>{course.avisoListaEspera}</p>}
+          </>
+        )}
+        <form
+          class="ws-form"
+          action={formEndpoint}
+          method="POST"
+          enctype="application/x-www-form-urlencoded"
+          novalidate
+        >
+          <input
+            type="text"
+            name="name"
+            required
+            autocomplete="name"
+            placeholder="Tu nombre completo"
+            aria-required="true"
+            aria-label="Nombre"
+          />
+          <input
+            type="email"
+            name="email"
+            required
+            autocomplete="email"
+            placeholder="tu@correo.com"
+            aria-required="true"
+            aria-label="Correo electrónico"
+          />
+          <input
+            type="tel"
+            name="phone"
+            autocomplete="tel"
+            placeholder="WhatsApp (opcional)"
+            aria-label="WhatsApp"
+          />
+          <input type="text" name="_honey" style="display:none" tabindex="-1" autocomplete="off" />
+          <input type="hidden" name="curso" value={course.titulo} />
+          <input type="hidden" name="_subject" value={`${subjectLabel} — ${course.titulo}`} />
+          <input type="hidden" name="_template" value="table" />
+          <input type="hidden" name="_captcha" value="false" />
+          <input type="hidden" name="_next" data-next-redirect />
+          <AvisoSimplificado idPrefix="curso" />
+
+          <button type="submit" class="btn btn-primary">{course.cta}</button>
+        </form>
+      </div>
+      <p class="cc-pie">{r(c.pie)}</p>
+    </div>
+  </section>
+
+  <!-- ═══ BARRA FIJA (solo móvil) ═══ -->
+  <!-- Aparece cuando el encabezado sale de pantalla y se esconde donde la
+       página ya ofrece su propio botón: el cierre, la lista de espera y el pie.
+       Mismo patrón que /pensiones/amparo-modalidad-40/. -->
+  {vigente && (
+    <div class="barra" data-barra>
+      <span class="barra-txt"><strong>{r(c.barra.precio)}</strong>{r(c.barra.texto)}</span>
+      <a class="btn btn-primary barra-btn" {...linkInscripcion}>{r(c.botones.inscripcionCorto)}</a>
+    </div>
+  )}
+
+</Base>
+
+<style>
+  /* ── Encabezado ──
+     En celular los botones van justo después del h1 y el subtítulo debajo:
+     así el botón principal cabe en el primer pantallazo aun con el banner de
+     cookies abierto. Desde 820 px sobra altura y el subtítulo vuelve antes de
+     los botones, con `order` (como en amparo M40). */
+  .cc-hero { padding-block: 1.75rem 3rem; }
+  @media (min-width: 820px) { .cc-hero { padding-block: 4rem 4.5rem; } }
+
+  .cc-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.5rem;
+    align-items: center;
+  }
+  @media (min-width: 900px) {
+    .cc-hero-grid { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 3.5rem; }
+  }
+
+  .cc-hero-txt { display: flex; flex-direction: column; align-items: flex-start; }
+  @media (min-width: 820px) {
+    .cc-sub { order: 1; }
+    .cc-botones { order: 2; }
+    .cc-retorno { order: 3; }
+    .cc-hechos { order: 4; }
+  }
+
+  .cc-tag {
+    display: inline-block;
+    background: var(--color-accent-strong);
+    color: var(--color-on-accent);
+    font-weight: 700;
+    font-size: var(--text-sm);
+    line-height: 1.35;
+    padding: 0.4rem 0.75rem;
+    border-radius: var(--radius-xs);
+  }
+
+  .cc-hero h1 {
+    font-size: clamp(1.875rem, 1.2rem + 3.4vw, 3.25rem);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    margin: 0.875rem 0 1.25rem;
+    max-width: 20ch;
+  }
+  @media (min-width: 820px) { .cc-hero h1 { margin: 1.25rem 0 1.25rem; } }
+
+  .band-dark .cc-sub {
+    font-size: var(--text-lg);
+    line-height: 1.55;
+    color: rgba(250, 248, 244, 0.82);
+    max-width: 38rem;
+    margin: 1.5rem 0 0;
+  }
+  @media (min-width: 820px) { .band-dark .cc-sub { margin: 0 0 1.75rem; } }
+  .cc-sub strong { color: var(--color-on-dark); }
+
+  .cc-botones { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+  .cc-btn-grande { min-height: 52px; font-size: var(--text-base); padding-inline: 1.5rem; }
+  .cc-botones .btn { white-space: normal; text-align: center; line-height: 1.25; }
+
+  .band-dark .cc-retorno {
+    font-size: var(--text-sm);
+    color: rgba(250, 248, 244, 0.72);
+    margin: 1.25rem 0 0;
+    max-width: 36rem;
+  }
+
+  .cc-hechos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    margin-top: 1.5rem;
+    padding: 0;
+    list-style: none;
+  }
+  .band-dark .cc-hechos li {
+    font-size: var(--text-sm);
+    color: rgba(250, 248, 244, 0.78);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .cc-hechos li::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+
+  /* Tarjeta de precio */
+  .cc-tarjeta {
+    background: var(--color-surface);
+    color: var(--color-foreground);
+    border-radius: var(--radius-sm);
+    border-top: 3px solid var(--color-accent);
+    padding: 1.75rem;
+  }
+  .cc-tarjeta-k { font-size: var(--text-sm); color: var(--color-muted); margin: 0; }
+  .cc-precio {
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--color-foreground-strong);
+    margin: 0.5rem 0 0;
+  }
+  .cc-precio small {
+    font-size: var(--text-base);
+    font-weight: 400;
+    color: var(--color-muted);
+    margin-left: 0.35rem;
+  }
+  .cc-tarjeta ul { list-style: none; padding: 0; margin: 1.25rem 0 1.5rem; }
+  .band-dark .cc-tarjeta li {
+    font-size: var(--text-sm);
+    color: var(--color-foreground);
+    padding: 0.55rem 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .cc-btn-ancho { width: 100%; }
+  .band-dark .cc-bono {
+    margin: 0.875rem 0 0;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    text-align: center;
+    color: var(--color-accent-strong);
+    line-height: 1.45;
+  }
+
+  /* ── Secciones ── */
+  .cc-pegado { padding-top: 0; }
+  .cc-h2 {
+    font-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.5rem);
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    margin: 0 0 1.75rem;
+    max-width: 26ch;
+  }
+
+  .cc-dolores,
+  .cc-resultados {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1rem;
+    counter-reset: cc;
+  }
+  .cc-dolores li,
+  .cc-resultados li {
+    counter-increment: cc;
+    border-radius: var(--radius-sm);
+    padding: 1.5rem;
+    font-size: var(--text-base);
+    line-height: 1.55;
+    color: var(--color-foreground);
+  }
+  .cc-dolores li { background: var(--color-surface-alt); }
+  .cc-resultados li { background: var(--color-surface); border: 1px solid var(--color-border); }
+  .cc-dolores li::before,
+  .cc-resultados li::before {
+    content: counter(cc);
+    display: block;
+    font-size: 1.875rem;
+    font-weight: 700;
+    line-height: 1;
+    color: var(--color-accent-strong);
+    margin-bottom: 0.625rem;
+  }
+  .cc-resultados li::before { font-size: 2.5rem; }
+
+  .cc-remate {
+    font-size: clamp(1.25rem, 1rem + 1vw, 1.75rem);
+    line-height: 1.32;
+    font-weight: 700;
+    color: var(--color-foreground-strong);
+    margin: 2.25rem 0 0;
+    max-width: 52rem;
+  }
+  .cc-remate em { font-style: normal; color: var(--color-accent-strong); }
+
+  /* Temario en línea de tiempo */
+  .cc-temario { list-style: none; padding: 0; margin: 0; max-width: 54rem; counter-reset: cc; }
+  .cc-temario li {
+    counter-increment: cc;
+    position: relative;
+    padding: 0 0 1.625rem 4rem;
+  }
+  .cc-temario li::before {
+    content: counter(cc);
+    position: absolute;
+    left: 0;
+    top: -0.125rem;
+    width: 2.625rem;
+    height: 2.625rem;
+    border-radius: 50%;
+    background: var(--color-foreground-strong);
+    color: var(--color-on-dark);
+    font-weight: 700;
+    display: grid;
+    place-items: center;
+  }
+  .cc-temario li::after {
+    content: '';
+    position: absolute;
+    left: 1.25rem;
+    top: 2.625rem;
+    bottom: 0.125rem;
+    width: 2px;
+    background: var(--color-border);
+  }
+  .cc-temario li:last-child::after { display: none; }
+  .cc-temario strong {
+    display: block;
+    font-size: var(--text-lg);
+    color: var(--color-foreground-strong);
+  }
+  .cc-temario span {
+    display: block;
+    margin-top: 0.25rem;
+    color: var(--color-muted);
+    line-height: 1.6;
+    max-width: 42rem;
+  }
+
+  /* Banda de llamado */
+  .cc-banda { padding-block: 2.25rem; }
+  .cc-banda-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .band-dark .cc-banda-grid p {
+    margin: 0;
+    font-size: var(--text-xl);
+    color: var(--color-on-dark);
+  }
+  .cc-banda-grid strong { color: var(--color-accent-soft); }
+
+  /* Tu lugar incluye */
+  .cc-incluye {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+    align-items: stretch;
+  }
+  @media (min-width: 860px) { .cc-incluye { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .cc-lista { margin: 0; padding-left: 1.25rem; list-style: disc; }
+  .cc-lista li {
+    font-size: var(--text-lg);
+    line-height: 1.55;
+    margin-bottom: 0.75rem;
+    color: var(--color-foreground);
+  }
+  .cc-lista li::marker { color: var(--color-accent); }
+  .cc-respaldo { border-radius: var(--radius-sm); padding: 1.875rem; align-self: start; }
+  .cc-respaldo strong {
+    display: block;
+    font-size: var(--text-2xl);
+    line-height: 1.2;
+    color: var(--color-accent-soft);
+    margin-bottom: 0.5rem;
+  }
+  .band-dark.cc-respaldo p { margin: 0; line-height: 1.6; }
+
+  /* ¿Es para ti? */
+  .cc-para {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  @media (min-width: 860px) { .cc-para { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+  .cc-para > div { border-radius: var(--radius-sm); padding: 1.625rem; }
+  .cc-para-si { background: var(--color-surface-alt); border-left: 4px solid var(--color-accent); }
+  .cc-para-no { background: var(--color-surface); border: 1px solid var(--color-border); border-left: 4px solid var(--color-foreground-strong); }
+  .cc-para h3 { margin: 0 0 0.75rem; font-size: var(--text-xl); }
+  .cc-para ul { margin: 0; padding-left: 1.25rem; list-style: disc; }
+  .cc-para li { margin-bottom: 0.5rem; line-height: 1.55; color: var(--color-foreground); }
+
+  /* Detrás del curso */
+  .cc-detras {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 1.25rem;
+  }
+  .cc-detras > div { border-top: 3px solid var(--color-accent); padding-top: 1rem; }
+  .cc-detras strong {
+    display: block;
+    font-size: var(--text-lg);
+    color: var(--color-foreground-strong);
+    margin-bottom: 0.375rem;
+  }
+  .cc-detras a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--color-accent); }
+  .cc-detras a strong { display: inline; }
+  .cc-detras a:hover strong { color: var(--color-accent-strong); }
+  .cc-detras p { margin: 0.375rem 0 0; color: var(--color-muted); line-height: 1.6; }
+  .cc-imparte { margin: 1.75rem 0 0; font-size: var(--text-sm); color: var(--color-muted); }
+
+  /* Tres pruebas: crema con filete naranja */
+  .cc-pruebas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2.25rem;
+    align-items: start;
+  }
+  @media (min-width: 900px) { .cc-pruebas { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
+  .cc-pruebas-p { font-size: var(--text-lg); line-height: 1.6; margin: 0 0 1rem; max-width: 36rem; }
+  .cc-pruebas .btn { margin-top: 0.5rem; }
+  .cc-pruebas-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.75rem; }
+  .cc-pruebas-lista li {
+    background: var(--color-surface);
+    border-radius: var(--radius-sm);
+    border-left: 5px solid var(--color-accent);
+    padding: 1.125rem 1.25rem;
+    color: var(--color-muted);
+    line-height: 1.5;
+  }
+  .cc-pruebas-lista strong {
+    display: block;
+    font-size: var(--text-lg);
+    color: var(--color-foreground-strong);
+    margin-bottom: 0.25rem;
+  }
+
+  /* Preguntas */
+  .cc-faq { max-width: 56rem; }
+  .cc-faq-curso { margin-top: 3.5rem; }
+  .cc-nota { margin-top: 1.5rem; font-size: var(--text-sm); color: var(--color-muted); }
+
+  /* Cierre: banda oscura con botón naranja */
+  .cc-cierre { text-align: center; }
+  .cc-cierre h2 {
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
+    line-height: 1.12;
+    margin: 0 auto 1rem;
+    max-width: 24ch;
+  }
+  .band-dark .cc-cierre-linea {
+    font-size: var(--text-lg);
+    margin: 0 auto 0.5rem;
+    max-width: 44rem;
+  }
+  .cc-cierre-linea strong { color: var(--color-on-dark); }
+  .cc-btn-cierre { margin-top: 1.25rem; min-height: 58px; padding-inline: 2.25rem; font-size: var(--text-lg); }
+  .band-dark .cc-transferencia { margin-top: 1.125rem; font-size: var(--text-sm); }
+  .cc-transferencia a { color: var(--color-on-dark); text-decoration: underline; text-underline-offset: 3px; }
+  .cc-transferencia a:hover { color: var(--color-accent-soft); }
+
+  /* Lista de espera */
+  .cc-espera-card {
+    max-width: 34rem;
+    margin: 0 auto;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-top: 3px solid var(--color-accent);
+    border-radius: var(--radius-sm);
+    padding: 2rem 1.75rem;
+  }
+  .cc-espera-card h2 { font-size: var(--text-xl); line-height: 1.3; margin: 0 0 1rem; }
+  .cc-espera-card p { font-size: var(--text-sm); color: var(--color-muted); margin: 0 0 1.25rem; }
+  .cc-pie {
+    margin: 2.5rem auto 0;
+    max-width: 44rem;
+    text-align: center;
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+    line-height: 1.6;
+  }
+
+  .ws-form { display: flex; flex-direction: column; gap: 0.75rem; }
+  .ws-form input[type="text"],
+  .ws-form input[type="email"],
+  .ws-form input[type="tel"] {
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    padding: 0.7rem 0.9rem;
+    border: 1.5px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+  }
+  .ws-form input:focus-visible { border-color: var(--color-accent); }
+
+  /* ── Barra fija (móvil) ── mismo patrón que amparo M40: se apoya sobre el
+     banner de cookies (`--cookie-banner-alto`) y reserva su altura al final
+     del documento para no tapar el pie. */
+  .barra {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--cookie-banner-alto, 0px);
+    z-index: 150;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.625rem 1rem;
+    padding-bottom: calc(0.625rem + env(safe-area-inset-bottom, 0px));
+    background: var(--color-foreground-strong);
+    border-top: 1px solid rgba(250, 248, 244, 0.16);
+    transform: translateY(110%);
+    transition: transform 260ms ease, bottom 260ms ease;
+  }
+  @media (max-width: 819px) { .barra { display: flex; } }
+  .barra[data-visible='true'] { transform: translateY(0); }
+  .barra-txt { font-size: var(--text-sm); color: rgba(250, 248, 244, 0.78); }
+  .barra-txt strong { font-size: var(--text-base); color: var(--color-on-dark); }
+  .barra-btn { flex-shrink: 0; padding-inline: 1.25rem; }
+
+  @media (max-width: 819px) {
+    :global(body:has([data-barra][data-visible='true'])) {
+      padding-bottom: calc(4.5rem + var(--cookie-banner-alto, 0px));
+    }
+    :global(body:has([data-mobile-menu]:not([hidden]))) .barra { transform: translateY(110%); }
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLInputElement>('[data-next-redirect]').forEach((el) => {
+    el.value = `${window.location.origin}/gracias/`;
+  });
+
+  const barra = document.querySelector<HTMLElement>('[data-barra]');
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+
+  if (barra && hero && 'IntersectionObserver' in window) {
+    const zonasPropias = [
+      document.querySelector('[data-cierre]'),
+      document.querySelector('[data-espera]'),
+      document.querySelector('.site-footer')
+    ].filter((el): el is HTMLElement => el instanceof HTMLElement);
+
+    let heroFuera = false;
+    const visibles = new Set<Element>();
+    const pintar = () => {
+      barra.dataset.visible = String(heroFuera && visibles.size === 0);
+    };
+
+    new IntersectionObserver(([entrada]) => {
+      heroFuera = !entrada.isIntersecting;
+      pintar();
+    }).observe(hero);
+
+    const observador = new IntersectionObserver((entradas) => {
+      for (const e of entradas) {
+        if (e.isIntersecting) visibles.add(e.target);
+        else visibles.delete(e.target);
+      }
+      pintar();
+    });
+    zonasPropias.forEach((el) => observador.observe(el));
+  }
+</script>
