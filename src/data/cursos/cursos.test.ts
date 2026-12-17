@@ -28,6 +28,7 @@ import {
   cierrePasado,
   duracion
 } from './formato.ts';
+import { TEXTOS_INSCRIPCION, urlInscripcion } from './inscripcion.ts';
 import type { Curso } from './tipos.ts';
 
 const ded = cursoPorClave('deducciones')!;
@@ -48,13 +49,14 @@ test('formato de fecha, horario y precio', () => {
 });
 
 test('deducciones antes de la sesión: etiquetas de la especificación', () => {
-  assert.equal(ded.estado, 'fecha-anunciada');
+  assert.equal(ded.estado, 'inscripciones-abiertas');
   assert.equal(
     etiquetaPagina(ded, antes),
     'En vivo por videollamada · Jueves 25 de febrero de 2027 · 5:00 a 8:00 p.m. (centro de México)'
   );
   assert.equal(etiquetaTarjeta(ded, antes), 'En vivo · 25 de febrero');
-  assert.equal(textoCta(ded), 'Apuntarme a la lista');
+  assert.equal(textoCta(ded), 'Inscribirme · $450');
+  assert.equal(textoCta({ ...ded, estado: 'fecha-anunciada' }), 'Apuntarme a la lista');
   assert.deepEqual(datosClave(ded), [
     { etiqueta: 'Fecha', valor: 'Jueves 25 de febrero de 2027' },
     { etiqueta: 'Horario', valor: '5:00 a 8:00 p.m., hora del centro de México' },
@@ -86,7 +88,7 @@ test('lista de espera: sin fecha, sin precio, etiqueta de siempre', () => {
 });
 
 test('botón de pago solo con inscripciones-abiertas y liga de pago', () => {
-  const sinLiga: Curso = { ...ded, estado: 'inscripciones-abiertas' };
+  const sinLiga: Curso = { ...ded, estado: 'inscripciones-abiertas', edicion: { ...ded.edicion!, enlacePago: undefined } };
   assert.equal(textoCta(sinLiga), 'Apuntarme a la lista');
   const conLiga: Curso = { ...ded, estado: 'inscripciones-abiertas', edicion: { ...ded.edicion!, enlacePago: 'https://ejemplo.invalid/pago' } };
   assert.equal(textoCta(conLiga), 'Inscribirme · $450');
@@ -186,7 +188,7 @@ test('textos de fecha, cierre y bono se reconocen para ocultarlos al cerrar', ()
 });
 
 test('botón de inscripción: WhatsApp con mensaje, o pago con OT-2', () => {
-  const wa = enlaceInscripcion(ded as never, 'https://wa.me/523318761361');
+  const wa = enlaceInscripcion({ ...ded, estado: 'fecha-anunciada' } as never, 'https://wa.me/523318761361');
   assert.equal(wa.externo, true);
   assert.equal(
     decodeURIComponent(wa.href.split('?text=')[1]),
@@ -197,6 +199,13 @@ test('botón de inscripción: WhatsApp con mensaje, o pago con OT-2', () => {
     'https://wa.me/523318761361'
   );
   assert.deepEqual(pago, { href: 'https://ejemplo.invalid/pago', externo: false });
+  // OT-2: Deducciones lleva a su formulario de inscripción.
+  assert.deepEqual(enlaceInscripcion(ded as never, 'https://wa.me/523318761361'), {
+    href: urlInscripcion(ded.slug),
+    externo: false
+  });
+  assert.equal(rellenar(TEXTOS_INSCRIPCION.titulo, ded), 'Inscripción · Deducciones que sí cuentan');
+  assert.equal(rellenar(TEXTOS_INSCRIPCION.boton, ded), 'Ir a pagar · $450');
 });
 
 test('datos estructurados: Course, Event y FAQPage con los valores de pantalla', () => {

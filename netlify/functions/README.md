@@ -16,6 +16,11 @@ estas funciones corren aparte y se sirven en `/.netlify/functions/<nombre>`.
 | `mp-estado` | ✅ | El frontend consulta si el pago está aprobado y obtiene el token | `MP_ACCESS_TOKEN` |
 | `registrar-documento` | ✅ (interino) | Tras pago verificado, envía el documento al despacho (ClickUp + correo) | ClickUp + Resend |
 | `generar` | ⬜ Paso 5 | Genera el .docx con docxtemplater (re-verifica el token) | — |
+| `curso-inscripcion` | ✅ | Formulario de inscripción a un curso → inscripción pendiente + preferencia de Checkout Pro (precio de `src/data/cursos/`) | `MP_ACCESS_TOKEN` |
+| `curso-webhook` | ✅ | **Único alta de inscritos**: firma validada + pago consultado → una fila en la hoja "Inscritos" + aviso a contacto@lgo.mx | `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `GOOGLE_SA_*`, `CURSOS_SHEET_*`, Resend, `CURSOS_BUILD_HOOK_URL` |
+| `curso-disponibilidad` | ✅ | ¿Sigue abierta la inscripción? (cierre por fecha o cupo interno, sin revelar el cupo) | — |
+| `curso-limpieza` | ✅ programada (diaria) | Borra inscripciones pendientes de más de 30 días | — |
+| `curso-cierre-publicar` | ✅ programada (00:10 CDMX) | Republica el sitio una vez al pasar el cierre de una edición | `CURSOS_BUILD_HOOK_URL` |
 | `m40-lead` | ✅ | Lead de la autoevaluación de Modalidad 40 → tarea en la lista "Amparo M40" | `CLICKUP_API_TOKEN`, `CLICKUP_M40_LIST_ID` |
 
 > `m40-lead` usa su **propia** lista (`CLICKUP_M40_LIST_ID`): `CLICKUP_LIST_ID`
@@ -39,6 +44,37 @@ mp-webhook hace lo mismo de forma asíncrona (respaldo idempotente).
 
 El **estado de las órdenes** vive en **Netlify Blobs** (`contratos-ordenes`):
 `pending → paid` (con token de un solo uso) `→ consumed`.
+
+## Cursos: inscripción y cobro (OT-2)
+
+```
+/cursos/<slug>/ → "Quiero mi lugar" → /cursos/<slug>/inscripcion/ (formulario)
+  → curso-inscripcion: valida, revisa cierre y cupo, guarda la inscripción
+    "pendiente" en Blobs (cursos-inscripciones) y crea la preferencia
+  → Checkout Pro (tarjeta de crédito o débito y saldo de Mercado Pago, un solo pago)
+  → regreso a /cursos/<slug>/inscripcion/{aprobado,pendiente,rechazado}/ (solo informa)
+curso-webhook (notificación de Mercado Pago) → el ÚNICO que registra:
+  firma válida → pago consultado en la API → aprobado y monto del curso
+  → consecutivo (orden de confirmación) → fila en "Inscritos" → aviso interno
+```
+
+- **Una fila por pago**, aunque la notificación llegue repetida o simultánea:
+  el pago se reclama con escritura condicional en Blobs y antes de escribir se
+  busca su identificador en la columna I de la hoja.
+- **Cierre**: fin del día `cierreInscripcionesISO` (hora del centro de México)
+  y cupo interno `edicion.cupo` de pagos aprobados. Al llegar al cupo se avisa
+  a contacto@lgo.mx y se republica el sitio (build hook). Mientras tanto, la
+  página consulta `curso-disponibilidad` y oculta los botones.
+- **Pagos aprobados fuera de cierre o de cupo**: fila con estatus
+  `Revisar: fuera de cierre` / `Revisar: fuera de cupo` (o `Revisar: pago
+  duplicado`), sin consecutivo, y aviso. Nunca se reembolsa en automático.
+- Si la hoja falla, el webhook responde 500 y Mercado Pago reintenta.
+- Hook de la OT-3 (correo al alumno): `alAprobarInscripcion` en
+  `netlify/lib/cursos-servicios.js`, hoy sin efecto.
+- Lógica en `netlify/lib/cursos-registro.js`; pruebas:
+  `node --test netlify/lib/cursos-registro.test.mjs`.
+- Los datos de inscritos no se escriben en los registros de las funciones:
+  solo identificadores.
 
 ## Probar en local
 

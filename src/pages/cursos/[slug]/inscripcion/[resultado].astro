@@ -1,0 +1,68 @@
+---
+// Páginas de regreso de Mercado Pago (back_urls): aprobado, pendiente y
+// rechazado. Solo informan. El registro del inscrito NO depende de esta
+// visita: lo hace curso-webhook con la notificación validada de Mercado Pago.
+// noindex y fuera del sitemap.
+
+import Base from '@layouts/Base.astro';
+import { business } from '@data/business';
+import {
+  cursos,
+  type Curso,
+  type PaginaComercial,
+  type ResultadoPago,
+  RESULTADOS_PAGO,
+  TEXTOS_INSCRIPCION as T,
+  enlaceWhatsapp,
+  rellenar,
+  tieneComercial,
+  urlCurso,
+  urlInscripcion
+} from '@data/cursos/index.ts';
+
+export async function getStaticPaths() {
+  return cursos.filter(tieneComercial).flatMap((course) =>
+    RESULTADOS_PAGO.map((resultado) => ({
+      params: { slug: course.slug, resultado },
+      props: { course, resultado }
+    }))
+  );
+}
+
+interface Props { course: Curso & { comercial: PaginaComercial }; resultado: ResultadoPago }
+const { course, resultado } = Astro.props;
+
+const titulo = rellenar(T.titulo, course);
+const path = `${urlInscripcion(course.slug)}${resultado}/`;
+const whatsapp = enlaceWhatsapp(course, business.whatsappUrl);
+const rechazo = T.resultados.rechazado;
+---
+<Base title={`${titulo} | Grupo LGO`} description={course.promesa} path={path} noindex={true}>
+
+  <section class="section-roomy">
+    <div class="container-narrow res">
+      <h1>{titulo}</h1>
+      <div class="res-linea" aria-hidden="true"></div>
+      {resultado === 'rechazado' ? (
+        <p class="lead">
+          {rechazo.antes}<a href={urlInscripcion(course.slug)}>{rechazo.reintentar}</a>{rechazo.medio}<a href={whatsapp} target="_blank" rel="noopener">{rechazo.whatsapp}</a>{rechazo.despues}
+        </p>
+      ) : (
+        <p class="lead">{T.resultados[resultado]}</p>
+      )}
+      <p class="res-volver"><a href={urlCurso(course)}>← {course.tituloCorto}</a></p>
+    </div>
+  </section>
+
+</Base>
+
+<style>
+  .res h1 { margin: 0 0 1.25rem; max-width: 24ch; }
+  .res .lead { max-width: 52ch; }
+  .res .lead a { color: var(--color-accent-strong); font-weight: 600; }
+  .res .lead a:hover { color: var(--color-accent-deep); }
+  .res-linea { width: 3rem; height: 2px; background: var(--color-accent); margin: 0 0 1.5rem; }
+  .res-volver { margin-top: 2.5rem; font-size: var(--text-sm); }
+  .res-volver a { color: var(--color-accent-strong); font-weight: 600; text-decoration: none; }
+  .res-volver a:hover { color: var(--color-accent-deep); text-decoration: underline; }
+</style>

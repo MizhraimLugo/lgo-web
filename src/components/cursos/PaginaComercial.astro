@@ -30,7 +30,8 @@ import {
   montoCorto,
   rellenar,
   textos,
-  urlCurso
+  urlCurso,
+  TEXTOS_INSCRIPCION
 } from '@data/cursos/index.ts';
 
 interface Props { course: Curso & { comercial: PaginaComercial } }
@@ -47,9 +48,13 @@ const title = c.seo.titulo;
 const description = descripcionSeo(course, vigente);
 
 const inscripcion = enlaceInscripcion(course, business.whatsappUrl);
+// Con pago en línea (OT-2) los botones llevan data-inscribir: si la función
+// curso-disponibilidad dice que ya cerró (fecha o cupo interno), el script de
+// abajo los oculta y muestra el aviso de cierre, sin esperar a republicar.
 const linkInscripcion = inscripcion.externo
   ? { href: inscripcion.href, target: '_blank', rel: 'noopener' }
-  : { href: inscripcion.href };
+  : { href: inscripcion.href, 'data-inscribir': '' };
+const cerrado = TEXTOS_INSCRIPCION.cerrado;
 const whatsapp = enlaceWhatsapp(course, business.whatsappUrl);
 
 const breadcrumbLd = {
@@ -91,6 +96,7 @@ const subjectLabel = 'Lista de espera';
           )}
           <a class="btn btn-ghost cc-btn-grande" href={c.botones.diagnostico.href}>{c.botones.diagnostico.texto}</a>
         </div>
+        {vigente && !inscripcion.externo && <p class="cc-cerrado" data-cerrado hidden>{cerrado}</p>}
         <p class="cc-sub"><strong>{c.subtitulo.nombre}</strong> {r(c.subtitulo.texto)}</p>
         <p class="cc-retorno">{r(c.retorno)}</p>
         <ul class="cc-hechos">
@@ -257,6 +263,7 @@ const subjectLabel = 'Lista de espera';
           {lista([c.cierre.bono]).map((t) => <strong>{t}</strong>)} {lista([c.cierre.vigencia])}
         </p>
         <a class="btn btn-primary cc-btn-grande cc-btn-cierre" {...linkInscripcion}>{r(c.botones.inscripcion)}</a>
+        {!inscripcion.externo && <p class="cc-cerrado" data-cerrado hidden>{cerrado}</p>}
         <p class="cc-transferencia">
           <a href={whatsapp} target="_blank" rel="noopener">{r(c.cierre.transferencia)}</a>
         </p>
@@ -328,7 +335,7 @@ const subjectLabel = 'Lista de espera';
        página ya ofrece su propio botón: el cierre, la lista de espera y el pie.
        Mismo patrón que /pensiones/amparo-modalidad-40/. -->
   {vigente && (
-    <div class="barra" data-barra>
+    <div class="barra" data-barra data-curso={course.clave}>
       <span class="barra-txt"><strong>{r(c.barra.precio)}</strong>{r(c.barra.texto)}</span>
       <a class="btn btn-primary barra-btn" {...linkInscripcion}>{r(c.botones.inscripcionCorto)}</a>
     </div>
@@ -358,7 +365,7 @@ const subjectLabel = 'Lista de espera';
   .cc-hero-txt { display: flex; flex-direction: column; align-items: flex-start; }
   @media (min-width: 820px) {
     .cc-sub { order: 1; }
-    .cc-botones { order: 2; }
+    .cc-botones, .cc-hero-txt .cc-cerrado { order: 2; }
     .cc-retorno { order: 3; }
     .cc-hechos { order: 4; }
   }
@@ -688,6 +695,15 @@ const subjectLabel = 'Lista de espera';
   .cc-transferencia a { color: var(--color-on-dark); text-decoration: underline; text-underline-offset: 3px; }
   .cc-transferencia a:hover { color: var(--color-accent-soft); }
 
+  /* Aviso de cierre (OT-2): aparece en lugar de los botones de inscripción. */
+  .cc-cerrado {
+    margin: 1.25rem 0 0;
+    padding-left: 0.875rem;
+    border-left: 3px solid var(--color-accent);
+    font-weight: 600;
+    max-width: 40ch;
+  }
+
   /* Lista de espera */
   .cc-espera-card {
     max-width: 34rem;
@@ -743,6 +759,7 @@ const subjectLabel = 'Lista de espera';
     transition: transform 260ms ease, bottom 260ms ease;
   }
   @media (max-width: 819px) { .barra { display: flex; } }
+  .barra[data-cerrada] { display: none; }
   .barra[data-visible='true'] { transform: translateY(0); }
   .barra-txt { font-size: var(--text-sm); color: rgba(250, 248, 244, 0.78); }
   .barra-txt strong { font-size: var(--text-base); color: var(--color-on-dark); }
@@ -762,6 +779,23 @@ const subjectLabel = 'Lista de espera';
   });
 
   const barra = document.querySelector<HTMLElement>('[data-barra]');
+
+  // Cierre sin republicar (OT-2): la página es estática, así que se pregunta
+  // si la inscripción sigue abierta (fecha de cierre o cupo interno).
+  const botonesPago = document.querySelectorAll<HTMLElement>('[data-inscribir]');
+  const claveCurso = barra?.dataset.curso;
+  if (botonesPago.length && claveCurso) {
+    fetch(`/.netlify/functions/curso-disponibilidad?curso=${encodeURIComponent(claveCurso)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || d.abierto !== false) return;
+        botonesPago.forEach((b) => { b.style.display = 'none'; }); // .btn fija display: hidden no basta
+        document.querySelectorAll<HTMLElement>('[data-cerrado]').forEach((p) => { p.hidden = false; });
+        if (barra) { barra.dataset.cerrada = ''; barra.dataset.visible = 'false'; }
+      })
+      .catch(() => { /* la función de inscripción vuelve a verificar */ });
+  }
+
   const hero = document.querySelector<HTMLElement>('[data-hero]');
 
   if (barra && hero && 'IntersectionObserver' in window) {

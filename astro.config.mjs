@@ -54,6 +54,7 @@ export default defineConfig({
     sitemap({
       // Páginas excluidas del sitemap:
       //  - /gracias/  → confirmación post-form (noindex)
+      //  - /cursos/<slug>/inscripcion/… → formulario y resultados de pago (noindex)
       //  - /404       → página de error
       //  - /soy_emlg/ → página oculta en public/ (marca personal, noindex)
       //  - URLs NO canónicas de /contratos: las 21 versiones "-negocios"
@@ -70,6 +71,7 @@ export default defineConfig({
       },
       filter: (page) =>
         !page.includes('/gracias/') &&
+        !page.includes('/inscripcion/') &&
         !page.includes('/404') &&
         !page.includes('/soy_emlg') &&
         !page.endsWith('-negocios/') &&
