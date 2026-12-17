@@ -5,7 +5,7 @@
 // "Ya pasó" se calcula contra el momento del build: el sitio es estático, así
 // que la etiqueta se actualiza cuando se vuelve a publicar.
 
-import type { Curso, Edicion, Precio } from './tipos.ts';
+import type { Curso, Edicion, Instructor, Precio } from './tipos.ts';
 
 /** Zonas horarias admitidas: nombre que se muestra y desfase UTC fijo
  *  (México no aplica horario de verano desde 2022). */
@@ -60,6 +60,36 @@ export function rangoHorario(inicio: string, fin: string): string {
     : `${i.texto} ${i.meridiano} a ${f.texto} ${f.meridiano}`;
 }
 
+/** "5:00 p.m." */
+export function horaTexto(hhmm: string): string {
+  const h = hora12(hhmm);
+  return `${h.texto} ${h.meridiano}`;
+}
+
+/** "jueves" */
+export function diaSemana(fechaISO: string): string {
+  return DIAS[partesFecha(fechaISO).diaSemana];
+}
+
+/** Duración de la sesión: "3 horas", "1 hora", "2 horas 30 minutos". */
+export function duracion(edicion: Edicion): string {
+  const minutos = (t: string) => {
+    const [h, m] = t.split(':').map(Number);
+    return h * 60 + m;
+  };
+  const total = minutos(edicion.horaFin) - minutos(edicion.horaInicio);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  const horas = h === 1 ? '1 hora' : `${h} horas`;
+  if (m === 0) return horas;
+  return h === 0 ? `${m} minutos` : `${horas} ${m} minutos`;
+}
+
+/** "Edgar Lugo, Socio Director de Grupo LGO" */
+export function textoInstructor(instructor: Instructor): string {
+  return `${instructor.nombre}, ${instructor.cargo} de ${instructor.organizacion}`;
+}
+
 /** "5:00 a 8:00 p.m., hora del centro de México" */
 export function horarioConZona(edicion: Edicion): string {
   return `${rangoHorario(edicion.horaInicio, edicion.horaFin)}, hora del ${zona(edicion).nombre}`;
@@ -79,6 +109,18 @@ export function montoCorto(precio: Precio): string {
 export function precioTexto(precio: Precio): string {
   const base = `${montoCorto(precio)} ${precio.moneda}`;
   return precio.ivaIncluido ? `${base}, IVA incluido` : base;
+}
+
+/** Fin del último día de inscripciones, ISO con desfase. */
+export function finCierreISO(edicion: Edicion): string | undefined {
+  if (!edicion.cierreInscripcionesISO) return undefined;
+  return `${edicion.cierreInscripcionesISO}T23:59:59${zona(edicion).desfase}`;
+}
+
+/** True si el último día de inscripciones ya terminó respecto a `ahora`. */
+export function cierrePasado(edicion: Edicion, ahora: Date = new Date()): boolean {
+  const fin = finCierreISO(edicion);
+  return fin ? Date.parse(fin) <= ahora.getTime() : false;
 }
 
 /** True si la sesión ya terminó respecto a `ahora`. */
@@ -128,7 +170,7 @@ export function datosClave(curso: Curso): { etiqueta: string; valor: string }[] 
     { etiqueta: 'Fecha', valor: fechaLarga(e.fechaISO) },
     { etiqueta: 'Horario', valor: horarioConZona(e) },
     { etiqueta: 'Formato', valor: curso.formato.detalle ?? curso.formato.texto },
-    { etiqueta: 'Imparte', valor: curso.instructor ?? '' },
+    { etiqueta: 'Imparte', valor: curso.instructor ? textoInstructor(curso.instructor) : '' },
     { etiqueta: 'Inversión', valor: precioTexto(curso.precio) },
     { etiqueta: 'Cupo', valor: `${e.cupo} lugares` }
   ];

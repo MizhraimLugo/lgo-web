@@ -21,7 +21,7 @@ refactor**. Es flip de un flag + creación de una página + (opcional) FAQs y se
 | `faqs.ts` | FAQs por sub-marca. Cada práctica con su bloque. |
 | `perspectivas-preview.ts` | Artículos del blog (placeholder hasta Fase 3 con Content Collections). |
 | `sectores.ts` | Sectores con experiencia. Compartidos entre todas las prácticas. |
-| `cursos/` | Fuente única de cursos: un archivo por curso (precio, fecha, cupo, temario, condiciones), `formato.ts` arma etiquetas y JSON-LD, `index.ts` exporta la lista. Pruebas: `node --test src/data/cursos/cursos.test.ts`. |
+| `cursos/` | Fuente única de cursos: un archivo por curso (precio, fecha, cupo, temario, condiciones), `formato.ts` arma etiquetas y JSON-LD, `index.ts` exporta la lista. Si un curso tiene bloque `comercial` (hoy Deducciones), su página es `components/cursos/PaginaComercial.astro` y `comercial.ts` llena los marcadores ({precio}, {dia}…) y arma Course, Event y FAQPage. Imagen para redes: `node scripts/og-curso-deducciones.mjs`. Pruebas: `node --test src/data/cursos/cursos.test.ts`. |
 | `nav.ts` | Items de navegación. |
 
 ## Taxonomía de marcas

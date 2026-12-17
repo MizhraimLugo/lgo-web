@@ -17,8 +17,11 @@ import { cobrarte } from './cobrarte.ts';
 import { checklist } from './checklist.ts';
 import type { Curso } from './tipos.ts';
 
-export type { Curso, EstadoCurso, Edicion, Precio, Formato } from './tipos.ts';
+export type {
+  Curso, EstadoCurso, Edicion, Precio, Formato, Bono, Instructor, Pregunta, PuntoTemario, PaginaComercial
+} from './tipos.ts';
 export * from './formato.ts';
+export * from './comercial.ts';
 
 export const cursos: Curso[] = [deducciones, marca, contratos, cobrarte, checklist];
 
