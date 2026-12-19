@@ -4,7 +4,7 @@
 //
 // Ningún secreto en el código: todo sale de variables de entorno de Netlify.
 // Nada de datos personales en los registros (console.*): solo identificadores.
-import { getStore, connectLambda } from '@netlify/blobs';
+import { getStore } from '@netlify/blobs';
 import { createHash, createSign } from 'node:crypto';
 import { mkdir, readFile, writeFile, readdir, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -13,15 +13,22 @@ import { COLUMNAS } from './cursos-registro.js';
 
 // ── Almacén ─────────────────────────────────────────────────────
 
-const STORE = 'cursos-inscripciones';
+export const STORE = 'cursos-inscripciones';
 
-export function conectarBlobs(event) {
-  try { if (event) connectLambda(event); } catch { /* local sin contexto */ }
-}
+// Las funciones de cursos usan el formato actual de Netlify Functions
+// (`export default async (req) => Response`). En ese formato Netlify configura
+// Blobs por sí solo (globalThis.netlifyBlobsContext), incluido el
+// `uncachedEdgeURL` que exigen las lecturas con consistencia fuerte.
+//
+// NO usar aquí connectLambda(event) (formato clásico `handler`): el contexto
+// que arma solo trae `url` y `token`, sin `uncachedEdgeURL`, y toda lectura
+// fuerte falla con "has not been configured with a 'uncachedEdgeURL' property".
+// cursos-servicios.test.mjs cubre ambos casos.
 
-/** Almacén en Netlify Blobs con lectura fuerte y escrituras condicionales. */
-function almacenBlobs() {
-  const s = getStore({ name: STORE, consistency: 'strong' });
+/** Almacén en Netlify Blobs con lectura fuerte y escrituras condicionales.
+ *  `opciones.fetch` solo se usa en pruebas. */
+function almacenBlobs(opciones = {}) {
+  const s = getStore({ name: STORE, consistency: 'strong', ...(opciones.fetch ? { fetch: opciones.fetch } : {}) });
   return {
     async get(llave) {
       const r = await s.getWithMetadata(llave, { type: 'json' });
@@ -56,11 +63,10 @@ function almacenArchivos() {
   };
 }
 
-/** Almacén para un handler: Blobs si el contexto existe; archivos en local. */
-export function almacen(event) {
-  conectarBlobs(event);
+/** Almacén para una función: Blobs si el contexto existe; archivos en local. */
+export function almacen(opciones = {}) {
   try {
-    const s = almacenBlobs();
+    const s = almacenBlobs(opciones);
     return conRespaldo(s);
   } catch (e) {
     if (/configured to use Netlify Blobs/i.test(String(e?.message || e))) return almacenArchivos();
@@ -219,13 +225,18 @@ export async function publicarSitio() {
   return true;
 }
 
+/** Cabeceras de un Request como objeto con llaves en minúsculas. */
+export function cabeceras(req) {
+  return Object.fromEntries(req.headers.entries());
+}
+
 /** URL base pública: el host del request (vista previa o producción), igual que /contratos. */
-export function baseUrl(event) {
-  const h = event.headers || {};
-  const host = h['x-forwarded-host'] || h.host || h.Host;
+export function baseUrl(req) {
+  const h = cabeceras(req);
+  const host = h['x-forwarded-host'] || h.host;
   if (host) {
     const proto = host.includes('localhost') || host.startsWith('127.') ? 'http' : 'https';
     return `${proto}://${host}`;
   }
-  return (process.env.DEPLOY_PRIME_URL || process.env.URL || '').replace(/\/$/, '');
+  return new URL(req.url).origin;
 }

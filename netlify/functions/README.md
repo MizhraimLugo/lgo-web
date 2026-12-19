@@ -71,8 +71,13 @@ curso-webhook (notificación de Mercado Pago) → el ÚNICO que registra:
 - Si la hoja falla, el webhook responde 500 y Mercado Pago reintenta.
 - Hook de la OT-3 (correo al alumno): `alAprobarInscripcion` en
   `netlify/lib/cursos-servicios.js`, hoy sin efecto.
+- Las funciones `curso-*` usan el **formato actual** de Netlify Functions
+  (`export default async (req) => Response`), no el clásico `handler`: así
+  Netlify configura Blobs con `uncachedEdgeURL`, que exigen las lecturas con
+  consistencia fuerte. Con `handler` + `connectLambda(event)` esas lecturas
+  fallan. Las funciones de /contratos siguen con `handler`.
 - Lógica en `netlify/lib/cursos-registro.js`; pruebas:
-  `node --test netlify/lib/cursos-registro.test.mjs`.
+  `node --test netlify/lib/cursos-registro.test.mjs netlify/lib/cursos-servicios.test.mjs`.
 - Los datos de inscritos no se escriben en los registros de las funciones:
   solo identificadores.
 

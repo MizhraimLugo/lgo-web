@@ -6,18 +6,21 @@
 //    consecutivo, escribe una sola fila en la hoja y envía los avisos.
 // Responde 200 si el evento se procesó o se ignora; 500 si conviene que Mercado
 // Pago reintente (hoja no disponible, otra notificación del mismo pago en curso).
+//
+// Formato actual de Netlify Functions (Request → Response): Blobs queda
+// configurado por Netlify con lectura fuerte. Ver cursos-servicios.js.
 import { paymentApi } from '../lib/mp.js';
 import { validarFirma } from '../lib/mp-firma.js';
-import { almacen, hojaGoogle, avisosCorreo } from '../lib/cursos-servicios.js';
+import { almacen, cabeceras, hojaGoogle, avisosCorreo } from '../lib/cursos-servicios.js';
 import { leerReferencia, procesarPago } from '../lib/cursos-registro.js';
 import { cursos } from '../../src/data/cursos/index.ts';
 
-export const handler = async (event) => {
-  if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Método no permitido' };
+export default async (req) => {
+  if (req.method !== 'POST') return new Response('Método no permitido', { status: 405 });
 
-  const q = event.queryStringParameters || {};
+  const q = Object.fromEntries(new URL(req.url).searchParams);
   let body = {};
-  try { body = JSON.parse(event.body || '{}'); } catch { /* puede venir sin cuerpo */ }
+  try { body = JSON.parse((await req.text()) || '{}'); } catch { /* puede venir sin cuerpo */ }
 
   const tipo = q.type || q.topic || body.type || body.topic;
   const dataId = q['data.id'] || body.data?.id || q.id;
@@ -26,7 +29,7 @@ export const handler = async (event) => {
     console.error('curso-webhook: falta MP_WEBHOOK_SECRET; no se procesa sin firma');
     return respuesta(500, 'sin secreto');
   }
-  if (validarFirma(event, dataId) !== 'valid') {
+  if (validarFirma({ headers: cabeceras(req) }, dataId) !== 'valid') {
     console.warn('curso-webhook: firma inválida');
     return respuesta(401, 'firma inválida');
   }
@@ -46,7 +49,7 @@ export const handler = async (event) => {
 
   try {
     const r = await procesarPago(
-      { store: almacen(event), hoja: hojaGoogle(), avisos: avisosCorreo() },
+      { store: almacen(), hoja: hojaGoogle(), avisos: avisosCorreo() },
       { curso, pago }
     );
     console.log('curso-webhook:', { pago: String(pago.id), status: pago.status, resultado: r.resultado });
@@ -58,5 +61,8 @@ export const handler = async (event) => {
 };
 
 function respuesta(status, msg) {
-  return { statusCode: status, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ok: status === 200, msg }) };
+  return new Response(JSON.stringify({ ok: status === 200, msg }), {
+    status,
+    headers: { 'content-type': 'application/json' }
+  });
 }

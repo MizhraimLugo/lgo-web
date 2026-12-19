@@ -6,20 +6,22 @@
 //
 // Acepta form-urlencoded (sin JavaScript: responde 303 a Mercado Pago o de
 // regreso al formulario) o JSON (responde { init_point } o { error }).
+//
+// Formato actual de Netlify Functions (Request → Response): Blobs queda
+// configurado por Netlify con lectura fuerte. Ver cursos-servicios.js.
 import { randomUUID } from 'node:crypto';
 import { preferenceApi } from '../lib/mp.js';
 import { almacen, baseUrl } from '../lib/cursos-servicios.js';
 import { validarFormulario, disponibilidad, crearInscripcion, cuerpoPreferencia } from '../lib/cursos-registro.js';
 import { cursoPorClave } from '../../src/data/cursos/index.ts';
 
-export const handler = async (event) => {
-  if (event.httpMethod !== 'POST') return { statusCode: 405, body: 'Método no permitido' };
+export default async (req) => {
+  if (req.method !== 'POST') return new Response('Método no permitido', { status: 405 });
 
-  const tipo = String((event.headers || {})['content-type'] || '').toLowerCase();
-  const esJson = tipo.includes('application/json');
+  const esJson = (req.headers.get('content-type') || '').toLowerCase().includes('application/json');
   let entrada = {};
   try {
-    const crudo = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : (event.body || '');
+    const crudo = await req.text();
     entrada = esJson ? JSON.parse(crudo || '{}') : Object.fromEntries(new URLSearchParams(crudo));
   } catch { return responder(esJson, null, 400, { error: 'datos' }); }
 
@@ -27,7 +29,7 @@ export const handler = async (event) => {
   if (!curso || !curso.comercial || !curso.edicion || !curso.precio) return responder(esJson, null, 400, { error: 'curso' });
   const formulario = `/cursos/${curso.slug}/inscripcion/`;
 
-  // Trampa para robots: se finge éxito sin crear nada.
+  // Trampa para robots: se responde sin crear nada.
   if (entrada._honey) return responder(esJson, formulario, 200, { error: 'datos' });
 
   const v = validarFormulario(entrada);
@@ -39,18 +41,20 @@ export const handler = async (event) => {
   }
 
   try {
-    const store = almacen(event);
+    const store = almacen();
     const disp = await disponibilidad(store, curso);
     if (!disp.abierto) return responder(esJson, formulario, 409, { error: 'cerrado', motivo: disp.motivo });
 
     const inscripcion = await crearInscripcion(store, curso, v.datos, { id: randomUUID() });
     const pref = await preferenceApi().create({
-      body: cuerpoPreferencia({ curso, inscripcion, base: baseUrl(event), titulo: curso.tituloCorto || curso.titulo })
+      body: cuerpoPreferencia({ curso, inscripcion, base: baseUrl(req), titulo: curso.tituloCorto || curso.titulo })
     });
     const init = pref.init_point || pref.sandbox_init_point;
     if (!init) throw new Error('Preferencia sin init_point');
     console.log('curso-inscripcion: preferencia creada', { inscripcion: inscripcion.id, edicion: inscripcion.claveEdicion });
-    return esJson ? json(200, { init_point: init }) : { statusCode: 303, headers: { Location: init, 'Cache-Control': 'no-store' }, body: '' };
+    return esJson
+      ? json(200, { init_point: init })
+      : new Response(null, { status: 303, headers: { Location: init, 'Cache-Control': 'no-store' } });
   } catch (err) {
     console.error('curso-inscripcion: error', err?.message || err);
     return responder(esJson, formulario, 502, { error: 'pago' });
@@ -59,9 +63,15 @@ export const handler = async (event) => {
 
 function responder(esJson, formulario, status, cuerpo) {
   if (esJson || !formulario) return json(status, cuerpo);
-  return { statusCode: 303, headers: { Location: `${formulario}?error=${encodeURIComponent(cuerpo.error)}`, 'Cache-Control': 'no-store' }, body: '' };
+  return new Response(null, {
+    status: 303,
+    headers: { Location: `${formulario}?error=${encodeURIComponent(cuerpo.error)}`, 'Cache-Control': 'no-store' }
+  });
 }
 
 function json(status, cuerpo) {
-  return { statusCode: status, headers: { 'content-type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(cuerpo) };
+  return new Response(JSON.stringify(cuerpo), {
+    status,
+    headers: { 'content-type': 'application/json', 'Cache-Control': 'no-store' }
+  });
 }

@@ -1,15 +1,18 @@
 // curso-disponibilidad: ¿se puede inscribir ahora? La página es estática; este
 // endpoint le dice al navegador si ya cerró (fecha) o se llenó el cupo interno.
 // GET ?curso=<clave> → { abierto: boolean }. El cupo no se revela.
+//
+// Formato actual de Netlify Functions (Request → Response): Blobs queda
+// configurado por Netlify con lectura fuerte. Ver cursos-servicios.js.
 import { almacen } from '../lib/cursos-servicios.js';
 import { disponibilidad } from '../lib/cursos-registro.js';
 import { cursoPorClave } from '../../src/data/cursos/index.ts';
 
-export const handler = async (event) => {
-  const curso = cursoPorClave(String(event.queryStringParameters?.curso || ''));
+export default async (req) => {
+  const curso = cursoPorClave(String(new URL(req.url).searchParams.get('curso') || ''));
   if (!curso) return json(404, { abierto: false });
   try {
-    const d = await disponibilidad(almacen(event), curso);
+    const d = await disponibilidad(almacen(), curso);
     return json(200, { abierto: d.abierto });
   } catch (err) {
     console.error('curso-disponibilidad: error', err?.message || err);
@@ -19,5 +22,8 @@ export const handler = async (event) => {
 };
 
 function json(status, cuerpo) {
-  return { statusCode: status, headers: { 'content-type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(cuerpo) };
+  return new Response(JSON.stringify(cuerpo), {
+    status,
+    headers: { 'content-type': 'application/json', 'Cache-Control': 'no-store' }
+  });
 }

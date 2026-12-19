@@ -3,12 +3,14 @@
 // (build hook) para que la página ya salga como cerrada. Se dispara una sola
 // vez por edición. El navegador ya oculta el botón antes, vía
 // curso-disponibilidad; esto deja también el HTML al día.
+//
+// Formato actual de Netlify Functions; el horario está en netlify.toml.
 import { almacen, publicarSitio } from '../lib/cursos-servicios.js';
 import { finDeCierre } from '../lib/cursos-registro.js';
 import { cursos } from '../../src/data/cursos/index.ts';
 
-export const handler = async (event) => {
-  const store = almacen(event);
+export default async () => {
+  const store = almacen();
   const ahora = new Date();
   let publicadas = 0;
   for (const curso of cursos) {
@@ -23,5 +25,5 @@ export const handler = async (event) => {
     }
   }
   console.log('curso-cierre-publicar:', publicadas ? 'publicación solicitada' : 'nada que publicar');
-  return { statusCode: 200, body: JSON.stringify({ publicadas }) };
+  return new Response(JSON.stringify({ publicadas }), { status: 200 });
 };
