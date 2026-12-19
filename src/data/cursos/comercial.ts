@@ -57,6 +57,7 @@ export function valores(curso: Curso): Record<string, string> {
   const v: Record<string, string> = {
     actualizado: fechaSinDia(curso.actualizado)
   };
+  v.tituloCorto = curso.tituloCorto;
   if (curso.instructor) v.instructor = textoInstructor(curso.instructor);
   if (curso.precio) v.precio = montoCorto(curso.precio);
   const e = curso.edicion;

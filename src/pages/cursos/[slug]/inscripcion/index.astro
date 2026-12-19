@@ -1,0 +1,321 @@
+---
+// Formulario de inscripción y cobro de un curso con página comercial (OT-2).
+//
+// Envía a la función curso-inscripcion, que guarda la inscripción como
+// pendiente y manda a Checkout Pro de Mercado Pago. Aquí no se registra a
+// nadie: el alta la hace solo la notificación de pago (curso-webhook).
+//
+// Precio, fecha y datos de la sesión salen del archivo del curso; los textos
+// del formulario, de src/data/cursos/inscripcion.ts. Funciona sin JavaScript
+// (envío normal del formulario); con JavaScript, además consulta antes si la
+// inscripción sigue abierta (cierre por fecha o cupo interno).
+
+import Base from '@layouts/Base.astro';
+import AvisoSimplificado from '@components/AvisoSimplificado.astro';
+import { business } from '@data/business';
+import {
+  cursos,
+  type Curso,
+  type PaginaComercial,
+  TEXTOS_INSCRIPCION as T,
+  aceptaPago,
+  enlaceWhatsapp,
+  inscripcionVigente,
+  montoCorto,
+  rellenar,
+  textos,
+  tieneComercial,
+  urlCurso,
+  urlInscripcion
+} from '@data/cursos/index.ts';
+
+export async function getStaticPaths() {
+  return cursos.filter(tieneComercial).map((course) => ({
+    params: { slug: course.slug },
+    props: { course }
+  }));
+}
+
+interface Props { course: Curso & { comercial: PaginaComercial } }
+const { course } = Astro.props;
+const c = course.comercial;
+const r = (t: string) => rellenar(t, course);
+
+const abierto = aceptaPago(course) && inscripcionVigente(course);
+const precio = course.precio;
+const titulo = r(T.titulo);
+const path = urlInscripcion(course.slug);
+const whatsapp = enlaceWhatsapp(course, business.whatsappUrl);
+const resumen = abierto ? textos(c.tarjeta.lista, course, true) : [];
+const endpoint = '/.netlify/functions/curso-inscripcion';
+---
+<Base title={`${titulo} | Grupo LGO`} description={course.promesa} path={path} noindex={true}>
+
+  <section class="section-roomy">
+    <div class="container-narrow insc">
+      <h1>{titulo}</h1>
+
+      {abierto && precio ? (
+        <>
+          <div class="insc-resumen">
+            <p class="insc-precio">
+              {montoCorto(precio)}
+              <small>{precio.moneda}{precio.ivaIncluido ? ', IVA incluido' : ''}</small>
+            </p>
+            <ul>
+              {resumen.map((t) => <li>{t}</li>)}
+            </ul>
+          </div>
+
+          <p class="insc-aviso" role="alert" data-error-cerrado hidden>{T.cerrado}</p>
+          <p class="insc-aviso" role="alert" data-error-pago hidden>{T.errorPago}</p>
+
+          <form
+            class="insc-form"
+            action={endpoint}
+            method="POST"
+            enctype="application/x-www-form-urlencoded"
+            data-inscripcion
+            data-curso={course.clave}
+          >
+            <label class="insc-campo">
+              <span>{T.campos.nombre}</span>
+              <input type="text" name="nombre" required minlength="3" maxlength="120" autocomplete="name" />
+            </label>
+            <label class="insc-campo">
+              <span>{T.campos.correo}</span>
+              <input type="email" name="correo" required maxlength="160" autocomplete="email" />
+            </label>
+            <label class="insc-campo">
+              <span>{T.campos.telefono}</span>
+              <input type="tel" name="telefono" required minlength="10" maxlength="30" autocomplete="tel" inputmode="tel" />
+            </label>
+            <label class="insc-campo">
+              <span>{T.campos.negocio}</span>
+              <input type="text" name="negocio" maxlength="120" autocomplete="organization" />
+            </label>
+
+            <fieldset class="insc-factura">
+              <legend>{T.campos.factura}</legend>
+              <div class="insc-opciones">
+                <label><input type="radio" name="factura" value="si" required /> {T.campos.facturaSi}</label>
+                <label><input type="radio" name="factura" value="no" required /> {T.campos.facturaNo}</label>
+              </div>
+              <p class="insc-nota">{T.campos.notaFactura}</p>
+            </fieldset>
+
+            <input type="text" name="_honey" class="insc-oculto" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            <input type="hidden" name="curso" value={course.clave} />
+
+            <AvisoSimplificado idPrefix="inscripcion" />
+
+            <p class="insc-reembolso">{T.reembolso}</p>
+
+            <button type="submit" class="btn btn-primary insc-btn" data-enviar>{r(T.boton)}</button>
+          </form>
+
+          <p class="insc-transferencia" data-transferencia>
+            <a href={whatsapp} target="_blank" rel="noopener">{r(c.cierre.transferencia)}</a>
+          </p>
+        </>
+      ) : (
+        <p class="insc-aviso">{T.cerrado}</p>
+      )}
+
+      <p class="insc-volver"><a href={urlCurso(course)}>← {course.tituloCorto}</a></p>
+    </div>
+  </section>
+
+</Base>
+
+<style>
+  .insc h1 { margin: 0 0 1.75rem; max-width: 24ch; }
+
+  .insc-resumen {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-top: 3px solid var(--color-accent);
+    border-radius: var(--radius-sm);
+    padding: 1.25rem 1.5rem;
+    max-width: 36rem;
+  }
+  .insc-precio {
+    margin: 0 0 0.5rem;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--color-foreground-strong);
+    letter-spacing: -0.02em;
+  }
+  .insc-precio small {
+    margin-left: 0.5rem;
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--color-muted);
+    letter-spacing: 0;
+  }
+  .insc-resumen ul {
+    margin: 0;
+    padding-left: 1.125rem;
+    list-style: disc;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+  .insc-resumen li { font-size: var(--text-sm); line-height: 1.55; }
+
+  .insc-form {
+    display: flex;
+    flex-direction: column;
+    gap: 1.125rem;
+    margin-top: 2rem;
+    max-width: 36rem;
+  }
+  .insc-campo { display: flex; flex-direction: column; gap: 0.4rem; }
+  .insc-campo span,
+  .insc-factura legend {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-foreground-strong);
+  }
+  .insc-campo input {
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    padding: 0.7rem 0.9rem;
+    border: 1.5px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-foreground-strong);
+  }
+  .insc-campo input:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+    border-color: var(--color-accent);
+  }
+  .insc-campo input[aria-invalid='true'] { border-color: var(--color-alert); }
+
+  .insc-factura { border: 0; padding: 0; margin: 0; }
+  .insc-factura legend { padding: 0; margin-bottom: 0.5rem; }
+  .insc-opciones { display: flex; gap: 1.75rem; }
+  .insc-opciones label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+  .insc-opciones input { width: 1.125rem; height: 1.125rem; accent-color: var(--color-accent); }
+  .insc-nota {
+    margin: 0.5rem 0 0;
+    font-size: var(--text-xs);
+    color: var(--color-muted);
+    line-height: 1.55;
+  }
+
+  .insc-oculto { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+  .insc-reembolso {
+    margin: 0.25rem 0 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-foreground-strong);
+    line-height: 1.55;
+  }
+  .insc-btn { align-self: flex-start; }
+  .insc-btn[aria-busy='true'] { opacity: 0.7; pointer-events: none; }
+
+  .insc-aviso {
+    margin: 1.5rem 0 0;
+    max-width: 36rem;
+    padding: 0.875rem 1.125rem;
+    background: var(--color-surface-alt);
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-accent);
+    border-radius: var(--radius-xs);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-foreground-strong);
+  }
+
+  .insc-transferencia { margin-top: 1.25rem; font-size: var(--text-sm); }
+  .insc-transferencia a,
+  .insc-volver a {
+    color: var(--color-accent-strong);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .insc-transferencia a:hover,
+  .insc-volver a:hover { color: var(--color-accent-deep); text-decoration: underline; }
+  .insc-volver { margin-top: 2.5rem; font-size: var(--text-sm); }
+</style>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('[data-inscripcion]');
+  if (form) {
+    const avisoCerrado = document.querySelector<HTMLElement>('[data-error-cerrado]');
+    const avisoPago = document.querySelector<HTMLElement>('[data-error-pago]');
+    const boton = form.querySelector<HTMLButtonElement>('[data-enviar]');
+    const curso = form.dataset.curso || '';
+
+    const cerrar = () => {
+      form.hidden = true;
+      if (avisoPago) avisoPago.hidden = true;
+      if (avisoCerrado) avisoCerrado.hidden = false;
+    };
+    const fallaPago = () => {
+      if (avisoPago) { avisoPago.hidden = false; avisoPago.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    };
+
+    // Regreso sin JavaScript desde la función (?error=…).
+    const error = new URLSearchParams(window.location.search).get('error');
+    if (error === 'cerrado') cerrar();
+    else if (error) fallaPago();
+
+    // La página es estática: se pregunta si sigue abierta (cierre o cupo).
+    fetch(`/.netlify/functions/curso-disponibilidad?curso=${encodeURIComponent(curso)}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d && d.abierto === false) cerrar(); })
+      .catch(() => { /* la función vuelve a verificar al enviar */ });
+
+    // Al volver con el botón "atrás" desde Mercado Pago, el botón se reactiva.
+    window.addEventListener('pageshow', () => {
+      boton?.removeAttribute('aria-busy');
+      if (boton) boton.disabled = false;
+    });
+
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (avisoPago) avisoPago.hidden = true;
+      form.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+      if (!form.reportValidity()) return;
+
+      boton?.setAttribute('aria-busy', 'true');
+      if (boton) boton.disabled = true;
+      try {
+        const datos = Object.fromEntries(new FormData(form).entries());
+        const r = await fetch(form.action, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(datos)
+        });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.init_point) {
+          window.location.assign(j.init_point);
+          return;
+        }
+        if (j.error === 'cerrado') cerrar();
+        else {
+          if (Array.isArray(j.campos)) {
+            for (const nombre of j.campos) {
+              form.querySelector(`[name="${nombre}"]`)?.setAttribute('aria-invalid', 'true');
+            }
+          }
+          fallaPago();
+        }
+      } catch {
+        fallaPago();
+      }
+      boton?.removeAttribute('aria-busy');
+      if (boton) boton.disabled = false;
+    });
+  }
+</script>

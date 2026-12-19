@@ -23,7 +23,9 @@ export const deducciones: Curso = {
     'La mayoría deduce mal o no deduce. No por falta de información, sino por falta de criterio para distinguir qué gasto sí cuenta, cómo facturarlo, y qué errores cuestan más de lo que ahorran. Aprende a aprovechar las deducciones legales que tu negocio tiene disponibles, y a evitar las que el SAT termina rechazando.',
   publico:
     'Empresarios y dueños de negocio que sienten que pagan más impuestos de los que deberían.',
-  estado: 'fecha-anunciada',
+  // Inscripciones abiertas con cobro en línea (OT-2). El cierre por fecha y por
+  // cupo interno lo aplican las funciones de cursos; ver netlify/functions/README.md.
+  estado: 'inscripciones-abiertas',
   formato: {
     tipo: 'online',
     texto: 'En vivo por videollamada',
@@ -44,6 +46,8 @@ export const deducciones: Curso = {
     fechaCorteISO: '2027-02-20',
     // Último día de inscripciones: se muestra y es el validThrough de la oferta.
     cierreInscripcionesISO: '2027-02-24',
+    // Formulario de inscripción y cobro (OT-2).
+    enlacePago: '/cursos/deducciones-que-si-cuentan/inscripcion/',
     bono: { texto: 'una llamada de revisión de 30 minutos sin costo', limite: 30 }
   },
   precio: { monto: 450, moneda: 'MXN', ivaIncluido: true },
