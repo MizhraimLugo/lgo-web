@@ -71,6 +71,12 @@ curso-webhook (notificación de Mercado Pago) → el ÚNICO que registra:
 - Si la hoja falla, el webhook responde 500 y Mercado Pago reintenta.
 - Hook de la OT-3 (correo al alumno): `alAprobarInscripcion` en
   `netlify/lib/cursos-servicios.js`, hoy sin efecto.
+- **Almacén por contexto:** producción usa `cursos-inscripciones`; vistas
+  previas, ramas y local usan `cursos-inscripciones-pruebas` (según
+  `context.deploy.context`). Así un pago de prueba no consume el consecutivo
+  ni el cupo reales. La hoja se separa con `CURSOS_SHEET_TAB` por contexto en
+  Netlify (p. ej. "Inscritos (pruebas)" en Deploy Previews). Los registros de
+  `curso-inscripcion` y `curso-webhook` dicen qué almacén usaron.
 - Las funciones `curso-*` usan el **formato actual** de Netlify Functions
   (`export default async (req) => Response`), no el clásico `handler`: así
   Netlify configura Blobs con `uncachedEdgeURL`, que exigen las lecturas con

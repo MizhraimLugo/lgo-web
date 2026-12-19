@@ -11,11 +11,11 @@
 // configurado por Netlify con lectura fuerte. Ver cursos-servicios.js.
 import { randomUUID } from 'node:crypto';
 import { preferenceApi } from '../lib/mp.js';
-import { almacen, baseUrl } from '../lib/cursos-servicios.js';
+import { almacen, contextoDe, nombreAlmacen, baseUrl } from '../lib/cursos-servicios.js';
 import { validarFormulario, disponibilidad, crearInscripcion, cuerpoPreferencia } from '../lib/cursos-registro.js';
 import { cursoPorClave } from '../../src/data/cursos/index.ts';
 
-export default async (req) => {
+export default async (req, context) => {
   if (req.method !== 'POST') return new Response('Método no permitido', { status: 405 });
 
   const esJson = (req.headers.get('content-type') || '').toLowerCase().includes('application/json');
@@ -41,7 +41,7 @@ export default async (req) => {
   }
 
   try {
-    const store = almacen();
+    const store = almacen({ contexto: contextoDe(context) });
     const disp = await disponibilidad(store, curso);
     if (!disp.abierto) return responder(esJson, formulario, 409, { error: 'cerrado', motivo: disp.motivo });
 
@@ -51,7 +51,7 @@ export default async (req) => {
     });
     const init = pref.init_point || pref.sandbox_init_point;
     if (!init) throw new Error('Preferencia sin init_point');
-    console.log('curso-inscripcion: preferencia creada', { inscripcion: inscripcion.id, edicion: inscripcion.claveEdicion });
+    console.log('curso-inscripcion: preferencia creada', { inscripcion: inscripcion.id, edicion: inscripcion.claveEdicion, almacen: nombreAlmacen(contextoDe(context)) });
     return esJson
       ? json(200, { init_point: init })
       : new Response(null, { status: 303, headers: { Location: init, 'Cache-Control': 'no-store' } });

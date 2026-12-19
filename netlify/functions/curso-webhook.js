@@ -11,11 +11,11 @@
 // configurado por Netlify con lectura fuerte. Ver cursos-servicios.js.
 import { paymentApi } from '../lib/mp.js';
 import { validarFirma } from '../lib/mp-firma.js';
-import { almacen, cabeceras, hojaGoogle, avisosCorreo } from '../lib/cursos-servicios.js';
+import { almacen, contextoDe, nombreAlmacen, cabeceras, hojaGoogle, avisosCorreo } from '../lib/cursos-servicios.js';
 import { leerReferencia, procesarPago } from '../lib/cursos-registro.js';
 import { cursos } from '../../src/data/cursos/index.ts';
 
-export default async (req) => {
+export default async (req, context) => {
   if (req.method !== 'POST') return new Response('Método no permitido', { status: 405 });
 
   const q = Object.fromEntries(new URL(req.url).searchParams);
@@ -49,10 +49,10 @@ export default async (req) => {
 
   try {
     const r = await procesarPago(
-      { store: almacen(), hoja: hojaGoogle(), avisos: avisosCorreo() },
+      { store: almacen({ contexto: contextoDe(context) }), hoja: hojaGoogle(), avisos: avisosCorreo() },
       { curso, pago }
     );
-    console.log('curso-webhook:', { pago: String(pago.id), status: pago.status, resultado: r.resultado });
+    console.log('curso-webhook:', { pago: String(pago.id), status: pago.status, resultado: r.resultado, almacen: nombreAlmacen(contextoDe(context)) });
     return respuesta(r.reintentar ? 500 : 200, r.resultado);
   } catch (err) {
     console.error('curso-webhook: error', err?.message || err);

@@ -10,7 +10,7 @@ import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { connectLambda } from '@netlify/blobs';
-import { almacen, STORE } from './cursos-servicios.js';
+import { almacen, nombreAlmacen, STORE, STORE_PRUEBAS } from './cursos-servicios.js';
 
 const FUNCIONES = ['curso-inscripcion', 'curso-webhook', 'curso-disponibilidad', 'curso-limpieza', 'curso-cierre-publicar'];
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64');
@@ -46,11 +46,21 @@ function fetchFalso() {
 test('formato actual: la lectura fuerte va al uncachedEdgeURL del almacén de cursos', async () => {
   globalThis.netlifyBlobsContext = b64(CONTEXTO_ACTUAL);
   const f = fetchFalso();
-  const store = almacen({ fetch: f.fn });
+  const store = almacen({ contexto: 'production', fetch: f.fn });
   assert.equal(await store.get('contador/CUR-DED-2027-01'), null);
   assert.equal(f.urls.length, 1);
-  assert.ok(f.urls[0].startsWith(`${CONTEXTO_ACTUAL.uncachedEdgeURL}/sitio-prueba/`), f.urls[0]);
-  assert.ok(f.urls[0].includes(STORE), f.urls[0]);
+  assert.ok(f.urls[0].startsWith(`${CONTEXTO_ACTUAL.uncachedEdgeURL}/sitio-prueba/site:${STORE}/`), f.urls[0]);
+});
+
+test('almacén por contexto: solo producción usa el real', async () => {
+  assert.equal(nombreAlmacen('production'), 'cursos-inscripciones');
+  for (const c of ['deploy-preview', 'branch-deploy', 'dev', undefined, '']) {
+    assert.equal(nombreAlmacen(c), 'cursos-inscripciones-pruebas', String(c));
+  }
+  globalThis.netlifyBlobsContext = b64(CONTEXTO_ACTUAL);
+  const f = fetchFalso();
+  await almacen({ contexto: 'deploy-preview', fetch: f.fn }).get('contador/CUR-DED-2027-01');
+  assert.ok(f.urls[0].includes(`/site:${STORE_PRUEBAS}/`), f.urls[0]);
 });
 
 test('formato clásico con connectLambda: reproduce el error de la vista previa', async () => {
@@ -67,6 +77,8 @@ test('las cinco funciones de cursos usan el formato actual y no connectLambda', 
     assert.match(codigo, /^export default async/m, `${nombre}: falta export default`);
     assert.doesNotMatch(codigo, /export const handler/, `${nombre}: sigue con handler clásico`);
     assert.doesNotMatch(codigo, /connectLambda|conectarBlobs/, `${nombre}: no debe usar connectLambda`);
+    assert.match(codigo, /export default async \(\w+, context\)/, `${nombre}: debe recibir context`);
+    assert.match(codigo, /almacen\(\{ contexto: contextoDe\(context\) \}\)/, `${nombre}: debe elegir almacén por contexto`);
   }
   const servicios = readFileSync(new URL('./cursos-servicios.js', import.meta.url), 'utf8');
   assert.doesNotMatch(servicios, /import\s*\{[^}]*connectLambda/, 'cursos-servicios no debe importar connectLambda');
@@ -74,7 +86,10 @@ test('las cinco funciones de cursos usan el formato actual y no connectLambda', 
 
 test('curso-disponibilidad responde con lectura fuerte en el formato actual', async () => {
   const { default: disponibilidad } = await import('../functions/curso-disponibilidad.js');
-  const pedir = () => disponibilidad(new Request('https://ejemplo.invalid/.netlify/functions/curso-disponibilidad?curso=deducciones'));
+  const pedir = () => disponibilidad(
+    new Request('https://ejemplo.invalid/.netlify/functions/curso-disponibilidad?curso=deducciones'),
+    { deploy: { context: 'deploy-preview' } }
+  );
 
   // Formato actual: lee el contador (no existe → 0) sin error.
   globalThis.netlifyBlobsContext = b64(CONTEXTO_ACTUAL);
@@ -85,4 +100,5 @@ test('curso-disponibilidad responde con lectura fuerte en el formato actual', as
   const cuerpo = await r.json();
   assert.equal(cuerpo.verificado, undefined, 'no debió caer en el respaldo por error');
   assert.ok(f.urls.some((u) => u.startsWith(CONTEXTO_ACTUAL.uncachedEdgeURL)), f.urls.join(', '));
+  assert.ok(f.urls.every((u) => u.includes(`/site:${STORE_PRUEBAS}/`)), 'la vista previa no debe tocar el almacén real');
 });

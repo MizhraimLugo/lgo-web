@@ -5,12 +5,12 @@
 // curso-disponibilidad; esto deja también el HTML al día.
 //
 // Formato actual de Netlify Functions; el horario está en netlify.toml.
-import { almacen, publicarSitio } from '../lib/cursos-servicios.js';
+import { almacen, contextoDe, publicarSitio } from '../lib/cursos-servicios.js';
 import { finDeCierre } from '../lib/cursos-registro.js';
 import { cursos } from '../../src/data/cursos/index.ts';
 
-export default async () => {
-  const store = almacen();
+export default async (_req, context) => {
+  const store = almacen({ contexto: contextoDe(context) });
   const ahora = new Date();
   let publicadas = 0;
   for (const curso of cursos) {

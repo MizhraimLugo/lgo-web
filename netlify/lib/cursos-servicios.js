@@ -14,6 +14,20 @@ import { COLUMNAS } from './cursos-registro.js';
 // ── Almacén ─────────────────────────────────────────────────────
 
 export const STORE = 'cursos-inscripciones';
+export const STORE_PRUEBAS = 'cursos-inscripciones-pruebas';
+
+/**
+ * Nombre del almacén según el contexto de Netlify (context.deploy.context).
+ * Solo producción usa el almacén real; vistas previas, ramas y local usan el
+ * de pruebas, para que un pago de prueba no consuma el consecutivo ni el cupo
+ * reales. Ante un contexto desconocido se usa el de pruebas.
+ */
+export function nombreAlmacen(contexto) {
+  return contexto === 'production' ? STORE : STORE_PRUEBAS;
+}
+
+/** Contexto de despliegue que Netlify pasa como segundo argumento. */
+export const contextoDe = (context) => context?.deploy?.context;
 
 // Las funciones de cursos usan el formato actual de Netlify Functions
 // (`export default async (req) => Response`). En ese formato Netlify configura
@@ -26,9 +40,13 @@ export const STORE = 'cursos-inscripciones';
 // cursos-servicios.test.mjs cubre ambos casos.
 
 /** Almacén en Netlify Blobs con lectura fuerte y escrituras condicionales.
- *  `opciones.fetch` solo se usa en pruebas. */
+ *  `opciones.contexto` decide el almacén; `opciones.fetch` solo en pruebas. */
 function almacenBlobs(opciones = {}) {
-  const s = getStore({ name: STORE, consistency: 'strong', ...(opciones.fetch ? { fetch: opciones.fetch } : {}) });
+  const s = getStore({
+    name: nombreAlmacen(opciones.contexto),
+    consistency: 'strong',
+    ...(opciones.fetch ? { fetch: opciones.fetch } : {})
+  });
   return {
     async get(llave) {
       const r = await s.getWithMetadata(llave, { type: 'json' });
@@ -63,7 +81,8 @@ function almacenArchivos() {
   };
 }
 
-/** Almacén para una función: Blobs si el contexto existe; archivos en local. */
+/** Almacén para una función: Blobs si el contexto existe; archivos en local.
+ *  Las funciones pasan { contexto: contextoDe(context) }. */
 export function almacen(opciones = {}) {
   try {
     const s = almacenBlobs(opciones);
