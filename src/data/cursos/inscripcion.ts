@@ -21,21 +21,51 @@ export const TEXTOS_INSCRIPCION = {
   cerrado: 'Las inscripciones para esta fecha están cerradas.',
   /** Texto existente de /contratos, reutilizado para fallas al iniciar el pago. */
   errorPago: 'No se pudo iniciar el pago. Intenta de nuevo o escríbenos por WhatsApp.',
+  /** Páginas de regreso de Mercado Pago. Textos aprobados por Edgar el
+   *  19-dic-2026. "aprobado" cambia cuando esté la OT-3. No mencionan el bono:
+   *  la página no conoce el consecutivo. */
   resultados: {
-    aprobado: 'Recibimos tu pago. Te contactaremos para confirmar tu lugar.',
-    pendiente: 'Tu pago está en proceso. Te avisamos en cuanto Mercado Pago lo confirme.',
+    aprobado: {
+      titulo: 'Tu lugar está apartado.',
+      texto: 'Recibimos tu pago de {precio}. Te contactaremos para confirmar tu lugar.'
+    },
+    pendiente: {
+      titulo: 'Inscripción · {tituloCorto}',
+      texto: 'Tu pago está en proceso. Te avisamos en cuanto Mercado Pago lo confirme.'
+    },
     rechazado: {
-      antes: 'El pago no se completó. Puedes ',
-      reintentar: 'intentarlo de nuevo',
-      medio: ' o ',
-      whatsapp: 'escribirnos por WhatsApp',
-      despues: '.'
+      titulo: 'Inscripción · {tituloCorto}',
+      texto: 'El pago no se completó. Puedes intentarlo de nuevo o escribirnos por WhatsApp.',
+      boton: 'Intentar de nuevo'
     }
-  }
+  },
+  /** Tarjeta de la sesión: fecha y horario salen de la edición; el formato,
+   *  de `formato.texto` del curso. */
+  sesion: { grabacion: 'Queda grabado' },
+  calendario: 'Agregar a mi calendario',
+  queSigue: {
+    titulo: 'Qué sigue',
+    pasos: [
+      'Te escribimos para confirmar tu lugar y enviarte tu factura si la pediste.',
+      'Unos días antes recibes el enlace de la sesión.',
+      'El {dia}, conéctate a las {horaInicio}' // {horaInicio} ya termina en "p.m."
+    ]
+  },
+  mientrasTanto: {
+    titulo: 'Mientras tanto',
+    texto: 'Haz el diagnóstico de salud empresarial y llega con tu semáforo',
+    /** Mismo texto de botón que el resto del sitio (herramientas.ts). */
+    boton: 'Hacer el diagnóstico',
+    href: '/diagnostico/'
+  },
+  dudas: { antes: '¿Dudas? ', enlace: 'Escríbenos por WhatsApp' }
 } as const;
 
 export type ResultadoPago = keyof typeof TEXTOS_INSCRIPCION.resultados;
 export const RESULTADOS_PAGO: ResultadoPago[] = ['aprobado', 'pendiente', 'rechazado'];
+
+/** Ruta del archivo de calendario (.ics) de la sesión de un curso. */
+export const urlCalendario = (slug: string): string => `/cursos/${slug}/inscripcion/sesion.ics`;
 
 /** Ruta del formulario de inscripción de un curso. */
 export const urlInscripcion = (slug: string): string => `/cursos/${slug}/inscripcion/`;

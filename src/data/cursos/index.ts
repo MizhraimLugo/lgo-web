@@ -23,6 +23,7 @@ export type {
 export * from './formato.ts';
 export * from './comercial.ts';
 export * from './inscripcion.ts';
+export * from './calendario.ts';
 
 export const cursos: Curso[] = [deducciones, marca, contratos, cobrarte, checklist];
 

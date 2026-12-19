@@ -29,6 +29,7 @@ import {
   duracion
 } from './formato.ts';
 import { TEXTOS_INSCRIPCION, urlInscripcion } from './inscripcion.ts';
+import { icsSesion } from './calendario.ts';
 import type { Curso } from './tipos.ts';
 
 const ded = cursoPorClave('deducciones')!;
@@ -258,4 +259,24 @@ test('imagen para redes al día con los datos (si falla: node scripts/og-curso-d
     horario: rangoHorario(ded.edicion!.horaInicio, ded.edicion!.horaFin),
     precio: precioTexto(ded.precio!)
   });
+});
+
+test('páginas de resultado: textos con los datos del curso', () => {
+  const R = TEXTOS_INSCRIPCION.resultados;
+  assert.equal(rellenar(R.aprobado.texto, ded), 'Recibimos tu pago de $450. Te contactaremos para confirmar tu lugar.');
+  assert.equal(rellenar(TEXTOS_INSCRIPCION.queSigue.pasos[2], ded), 'El 25 de febrero, conéctate a las 5:00 p.m.');
+  // La página no conoce el consecutivo: ningún texto de resultado habla del bono.
+  assert.doesNotMatch(JSON.stringify(R), /bono|primeros|\{bono/i);
+});
+
+test('calendario .ics: hora de la sesión en UTC, sin enlace de videollamada', () => {
+  const ics = icsSesion(ded as never, 'lgo.mx');
+  assert.ok(ics.endsWith('\r\n'));
+  const l = ics.split('\r\n');
+  assert.ok(l.includes('UID:CUR-DED-2027-01@lgo.mx'));
+  assert.ok(l.includes('DTSTART:20270225T230000Z')); // 5:00 p.m. del centro de México
+  assert.ok(l.includes('DTEND:20270226T020000Z'));   // 8:00 p.m.
+  assert.ok(l.includes('SUMMARY:Deducciones que sí cuentan'));
+  assert.ok(l.includes('LOCATION:En vivo por videollamada'));
+  assert.doesNotMatch(ics, /https?:\/\//);
 });
