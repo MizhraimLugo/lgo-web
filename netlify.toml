@@ -42,10 +42,11 @@
     Permissions-Policy = "geolocation=(), microphone=(), camera=()"
 
 # ── Calendario de la sesión de un curso (OT-2) ──
-# Archivo .ics del botón "Agregar a mi calendario": tipo y codificación
+# Archivo .ics de la sesión (URL fija: página de pago aprobado, correo de
+# confirmación y WhatsApp): tipo y codificación
 # explícitos para que los calendarios lean bien los acentos.
 [[headers]]
-  for = "/cursos/*/inscripcion/sesion.ics"
+  for = "/cursos/*/sesion.ics"
   [headers.values]
     Content-Type = "text/calendar; charset=utf-8"
     Content-Disposition = "attachment; filename=\"sesion.ics\""

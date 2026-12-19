@@ -9,7 +9,7 @@
 // principal). No mencionan el bono: la página no conoce el consecutivo.
 //
 //   aprobado  → tarjeta de la sesión + calendario (.ics), Qué sigue, Mientras tanto
-//   pendiente → tarjeta de la sesión, Mientras tanto
+//   pendiente → tarjeta de la sesión, Qué sigue (texto), Mientras tanto
 //   rechazado → tarjeta de la sesión, botón para volver al formulario
 
 import Base from '@layouts/Base.astro';
@@ -83,6 +83,13 @@ const esRechazado = resultado === 'rechazado';
           <ol class="res-pasos">
             {T.queSigue.pasos.map((p) => <li>{r(p)}</li>)}
           </ol>
+        </div>
+      )}
+
+      {resultado === 'pendiente' && (
+        <div class="res-bloque">
+          <h2>{T.queSigue.titulo}</h2>
+          <p>{T.queSiguePendiente}</p>
         </div>
       )}
 

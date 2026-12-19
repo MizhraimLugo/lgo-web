@@ -28,7 +28,7 @@ import {
   cierrePasado,
   duracion
 } from './formato.ts';
-import { TEXTOS_INSCRIPCION, urlInscripcion } from './inscripcion.ts';
+import { TEXTOS_INSCRIPCION, urlCalendario, urlInscripcion } from './inscripcion.ts';
 import { icsSesion } from './calendario.ts';
 import type { Curso } from './tipos.ts';
 
@@ -267,6 +267,10 @@ test('páginas de resultado: textos con los datos del curso', () => {
   assert.equal(rellenar(TEXTOS_INSCRIPCION.queSigue.pasos[2], ded), 'El 25 de febrero, conéctate a las 5:00 p.m.');
   // La página no conoce el consecutivo: ningún texto de resultado habla del bono.
   assert.doesNotMatch(JSON.stringify(R), /bono|primeros|\{bono/i);
+});
+
+test('calendario .ics en URL fija, fuera de /inscripcion/', () => {
+  assert.equal(urlCalendario(ded.slug), '/cursos/deducciones-que-si-cuentan/sesion.ics');
 });
 
 test('calendario .ics: hora de la sesión en UTC, sin enlace de videollamada', () => {

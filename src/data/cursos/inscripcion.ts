@@ -51,6 +51,9 @@ export const TEXTOS_INSCRIPCION = {
       'El {dia}, conéctate a las {horaInicio}' // {horaInicio} ya termina en "p.m."
     ]
   },
+  /** "Qué sigue" de la página de pago pendiente (texto aprobado 19-dic-2026). */
+  queSiguePendiente:
+    'Por lo general se confirma en unos minutos. Cuando se apruebe, te enviamos por correo tu confirmación y el enlace para agregar la sesión a tu calendario.',
   mientrasTanto: {
     titulo: 'Mientras tanto',
     texto: 'Haz el diagnóstico de salud empresarial y llega con tu semáforo',
@@ -64,8 +67,9 @@ export const TEXTOS_INSCRIPCION = {
 export type ResultadoPago = keyof typeof TEXTOS_INSCRIPCION.resultados;
 export const RESULTADOS_PAGO: ResultadoPago[] = ['aprobado', 'pendiente', 'rechazado'];
 
-/** Ruta del archivo de calendario (.ics) de la sesión de un curso. */
-export const urlCalendario = (slug: string): string => `/cursos/${slug}/inscripcion/sesion.ics`;
+/** Ruta fija del archivo de calendario (.ics) de la sesión de un curso.
+ *  Para correo o WhatsApp, usar la URL completa: business.url + urlCalendario(slug). */
+export const urlCalendario = (slug: string): string => `/cursos/${slug}/sesion.ics`;
 
 /** Ruta del formulario de inscripción de un curso. */
 export const urlInscripcion = (slug: string): string => `/cursos/${slug}/inscripcion/`;
