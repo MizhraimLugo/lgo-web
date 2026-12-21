@@ -10,7 +10,7 @@ import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { connectLambda } from '@netlify/blobs';
-import { almacen, nombreAlmacen, STORE, STORE_PRUEBAS } from './cursos-servicios.js';
+import { almacen, nombreAlmacen, STORE, STORE_PRUEBAS, avisosCorreo } from './cursos-servicios.js';
 
 const FUNCIONES = ['curso-inscripcion', 'curso-webhook', 'curso-disponibilidad', 'curso-limpieza', 'curso-cierre-publicar'];
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64');
@@ -101,4 +101,26 @@ test('curso-disponibilidad responde con lectura fuerte en el formato actual', as
   assert.equal(cuerpo.verificado, undefined, 'no debió caer en el respaldo por error');
   assert.ok(f.urls.some((u) => u.startsWith(CONTEXTO_ACTUAL.uncachedEdgeURL)), f.urls.join(', '));
   assert.ok(f.urls.every((u) => u.includes(`/site:${STORE_PRUEBAS}/`)), 'la vista previa no debe tocar el almacén real');
+});
+
+test('el aviso de pago aprobado nombra la pestaña configurada (la de pruebas en vistas previas)', async () => {
+  const antes = { ...process.env };
+  const fetchAntes = globalThis.fetch;
+  let enviado;
+  Object.assign(process.env, {
+    CURSOS_SHEET_TAB: 'Inscritos (pruebas)',
+    RESEND_API_KEY: 'x', LEAD_EMAIL_TO: 'a@example.com', LEAD_EMAIL_FROM: 'b@example.com'
+  });
+  globalThis.fetch = async (_url, op) => { enviado = JSON.parse(op.body); return new Response('{}'); };
+  try {
+    await avisosCorreo().pagoAprobado({ curso: { titulo: 'C', edicion: { clave: 'E-1' } }, consecutivo: 1 });
+    assert.match(enviado.text, /hoja "Inscritos \(pruebas\)"/);
+    delete process.env.CURSOS_SHEET_TAB;
+    await avisosCorreo().pagoAprobado({ curso: { titulo: 'C', edicion: { clave: 'E-1' } }, consecutivo: 1 });
+    assert.match(enviado.text, /hoja "Inscritos"\./);
+  } finally {
+    globalThis.fetch = fetchAntes;
+    for (const k of Object.keys(process.env)) if (!(k in antes)) delete process.env[k];
+    Object.assign(process.env, antes);
+  }
 });

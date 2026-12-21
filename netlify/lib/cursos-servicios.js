@@ -142,10 +142,13 @@ async function tokenGoogle() {
   return _token.valor;
 }
 
+/** Pestaña de la hoja donde se registran los pagos (en vistas previas, la de pruebas). */
+export const pestanaInscritos = () => process.env.CURSOS_SHEET_TAB || 'Inscritos';
+
 /** Hoja "Inscritos": buscar un pago y agregar filas. */
 export function hojaGoogle() {
   const id = process.env.CURSOS_SHEET_ID;
-  const pestana = process.env.CURSOS_SHEET_TAB || 'Inscritos';
+  const pestana = pestanaInscritos();
   const base = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id || '')}/values/`;
   const rango = (r) => encodeURIComponent(`'${pestana.replace(/'/g, "''")}'!${r}`);
   const colPago = String.fromCharCode(65 + COLUMNAS.indexOf('Identificador del pago')); // I
@@ -220,7 +223,7 @@ export function avisosCorreo() {
   return {
     pagoAprobado: (info) => enviarCorreo(
       `Inscripción pagada · ${info.curso.edicion.clave} · #${info.consecutivo}`,
-      `Mercado Pago confirmó un pago aprobado. La fila ya está en la hoja "Inscritos".\n\n${detalle(info)}`
+      `Mercado Pago confirmó un pago aprobado. La fila ya está en la hoja "${pestanaInscritos()}".\n\n${detalle(info)}`
     ),
     cupoLleno: (info) => enviarCorreo(
       `Cupo completo · ${info.curso.edicion.clave}`,
