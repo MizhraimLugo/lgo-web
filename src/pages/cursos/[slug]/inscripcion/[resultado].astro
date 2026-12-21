@@ -130,6 +130,8 @@ const esRechazado = resultado === 'rechazado';
     color: var(--color-muted);
   }
   .res-tarjeta ul { list-style: none; padding: 0; margin: 0.75rem 0 1.5rem; }
+  /* Sin botón debajo (pendiente): sin margen sobrante al pie de la tarjeta. */
+  .res-tarjeta ul:last-child { margin-bottom: 0; }
   .res-tarjeta li {
     font-size: var(--text-sm);
     color: var(--color-foreground);
