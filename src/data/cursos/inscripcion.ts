@@ -57,8 +57,8 @@ export const TEXTOS_INSCRIPCION = {
   mientrasTanto: {
     titulo: 'Mientras tanto',
     texto: 'Haz el diagnóstico de salud empresarial y llega con tu semáforo',
-    /** Mismo texto de botón que el resto del sitio (herramientas.ts). */
-    boton: 'Hacer el diagnóstico',
+    /** Texto aprobado 21-dic-2026; el resto del sitio conserva "Hacer el diagnóstico". */
+    boton: 'Obtener mi semáforo',
     href: '/diagnostico/'
   },
   dudas: { antes: '¿Dudas? ', enlace: 'Escríbenos por WhatsApp' }
