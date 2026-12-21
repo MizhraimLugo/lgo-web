@@ -6,10 +6,10 @@
 // 4) Marca la orden como pagada y emite el token de un solo uso (idempotente).
 // Responde 200 SIEMPRE que el evento se procese (o se ignore) para que MP no
 // reintente de más; solo 401 si la firma no valida.
-import crypto from 'node:crypto';
 import { paymentApi } from '../lib/mp.js';
 import { getCatalogo } from '../lib/catalogo.js';
 import { getOrden, marcarPagada, conectarBlobs } from '../lib/ordenes.js';
+import { validarFirma } from '../lib/mp-firma.js';
 
 export const handler = async (event) => {
   conectarBlobs(event);
@@ -52,28 +52,5 @@ export const handler = async (event) => {
     return ok('error procesando');
   }
 };
-
-// Devuelve 'valid' | 'invalid' | 'skip'. 'skip' si no hay secret (no podemos validar).
-function validarFirma(event, dataId) {
-  const secret = process.env.MP_WEBHOOK_SECRET;
-  if (!secret) { console.warn('mp-webhook: sin MP_WEBHOOK_SECRET; no se valida firma'); return 'skip'; }
-  const h = event.headers || {};
-  const xSignature = h['x-signature'] || h['X-Signature'] || '';
-  const xRequestId = h['x-request-id'] || h['X-Request-Id'] || '';
-  const parts = {};
-  for (const seg of xSignature.split(',')) {
-    const i = seg.indexOf('=');
-    if (i > 0) parts[seg.slice(0, i).trim()] = seg.slice(i + 1).trim();
-  }
-  const ts = parts.ts, v1 = parts.v1;
-  if (!ts || !v1) return 'invalid';
-  const id = String(dataId == null ? '' : dataId).toLowerCase();
-  const manifest = `id:${id};request-id:${xRequestId};ts:${ts};`;
-  const calc = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
-  if (calc.length !== v1.length) return 'invalid';
-  try {
-    return crypto.timingSafeEqual(Buffer.from(calc), Buffer.from(v1)) ? 'valid' : 'invalid';
-  } catch { return 'invalid'; }
-}
 
 function ok(msg) { return { statusCode: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ok: true, msg }) }; }

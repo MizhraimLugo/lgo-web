@@ -14,6 +14,16 @@
   # bundler las incluya en el paquete de la función. Carpeta committeada, NO pública.
   included_files = ["netlify/plantillas/**"]
 
+# ── Funciones programadas de cursos (OT-2) ──
+# Limpieza diaria de inscripciones pendientes de más de 30 días, y nueva
+# publicación del sitio al terminar el día de cierre (06:10 UTC = 00:10 en el
+# centro de México). Las horas de cron de Netlify son UTC.
+[functions."curso-limpieza"]
+  schedule = "@daily"
+
+[functions."curso-cierre-publicar"]
+  schedule = "10 6 * * *"
+
 # Para `netlify dev`: Astro corre en :4321 y Netlify lo proxea + sirve las
 # funciones en /.netlify/functions/<nombre>.
 [dev]
@@ -30,6 +40,16 @@
     X-Frame-Options = "SAMEORIGIN"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "geolocation=(), microphone=(), camera=()"
+
+# ── Calendario de la sesión de un curso (OT-2) ──
+# Archivo .ics de la sesión (URL fija: página de pago aprobado, correo de
+# confirmación y WhatsApp): tipo y codificación
+# explícitos para que los calendarios lean bien los acentos.
+[[headers]]
+  for = "/cursos/*/sesion.ics"
+  [headers.values]
+    Content-Type = "text/calendar; charset=utf-8"
+    Content-Disposition = "attachment; filename=\"sesion.ics\""
 
 # ── Consolidación de duplicado (SEO, Fase E) ──
 # donacion-bien-inmueble-2 es un duplicado accidental de donacion-bien-inmueble

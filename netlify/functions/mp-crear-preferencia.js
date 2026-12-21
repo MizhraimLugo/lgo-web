@@ -51,7 +51,7 @@ export const handler = async (event) => {
         failure: `${base}/contratos/?orden=${orden.id}`,
         pending: `${base}/contratos/?orden=${orden.id}`
       },
-      notification_url: `${base}/.netlify/functions/mp-webhook`,
+      notification_url: `${base}/.netlify/functions/mp-webhook?source_news=webhooks`,
       metadata: { orden_id: orden.id, contrato_id: contratoId }
     };
     // auto_return solo con https (MP lo rechaza con back_urls http en local).

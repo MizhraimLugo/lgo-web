@@ -28,6 +28,8 @@ import {
   cierrePasado,
   duracion
 } from './formato.ts';
+import { TEXTOS_INSCRIPCION, urlCalendario, urlInscripcion } from './inscripcion.ts';
+import { icsSesion } from './calendario.ts';
 import type { Curso } from './tipos.ts';
 
 const ded = cursoPorClave('deducciones')!;
@@ -48,13 +50,14 @@ test('formato de fecha, horario y precio', () => {
 });
 
 test('deducciones antes de la sesión: etiquetas de la especificación', () => {
-  assert.equal(ded.estado, 'fecha-anunciada');
+  assert.equal(ded.estado, 'inscripciones-abiertas');
   assert.equal(
     etiquetaPagina(ded, antes),
     'En vivo por videollamada · Jueves 25 de febrero de 2027 · 5:00 a 8:00 p.m. (centro de México)'
   );
   assert.equal(etiquetaTarjeta(ded, antes), 'En vivo · 25 de febrero');
-  assert.equal(textoCta(ded), 'Apuntarme a la lista');
+  assert.equal(textoCta(ded), 'Inscribirme · $450');
+  assert.equal(textoCta({ ...ded, estado: 'fecha-anunciada' }), 'Apuntarme a la lista');
   assert.deepEqual(datosClave(ded), [
     { etiqueta: 'Fecha', valor: 'Jueves 25 de febrero de 2027' },
     { etiqueta: 'Horario', valor: '5:00 a 8:00 p.m., hora del centro de México' },
@@ -86,7 +89,7 @@ test('lista de espera: sin fecha, sin precio, etiqueta de siempre', () => {
 });
 
 test('botón de pago solo con inscripciones-abiertas y liga de pago', () => {
-  const sinLiga: Curso = { ...ded, estado: 'inscripciones-abiertas' };
+  const sinLiga: Curso = { ...ded, estado: 'inscripciones-abiertas', edicion: { ...ded.edicion!, enlacePago: undefined } };
   assert.equal(textoCta(sinLiga), 'Apuntarme a la lista');
   const conLiga: Curso = { ...ded, estado: 'inscripciones-abiertas', edicion: { ...ded.edicion!, enlacePago: 'https://ejemplo.invalid/pago' } };
   assert.equal(textoCta(conLiga), 'Inscribirme · $450');
@@ -186,7 +189,7 @@ test('textos de fecha, cierre y bono se reconocen para ocultarlos al cerrar', ()
 });
 
 test('botón de inscripción: WhatsApp con mensaje, o pago con OT-2', () => {
-  const wa = enlaceInscripcion(ded as never, 'https://wa.me/523318761361');
+  const wa = enlaceInscripcion({ ...ded, estado: 'fecha-anunciada' } as never, 'https://wa.me/523318761361');
   assert.equal(wa.externo, true);
   assert.equal(
     decodeURIComponent(wa.href.split('?text=')[1]),
@@ -197,6 +200,13 @@ test('botón de inscripción: WhatsApp con mensaje, o pago con OT-2', () => {
     'https://wa.me/523318761361'
   );
   assert.deepEqual(pago, { href: 'https://ejemplo.invalid/pago', externo: false });
+  // OT-2: Deducciones lleva a su formulario de inscripción.
+  assert.deepEqual(enlaceInscripcion(ded as never, 'https://wa.me/523318761361'), {
+    href: urlInscripcion(ded.slug),
+    externo: false
+  });
+  assert.equal(rellenar(TEXTOS_INSCRIPCION.titulo, ded), 'Inscripción · Deducciones que sí cuentan');
+  assert.equal(rellenar(TEXTOS_INSCRIPCION.boton, ded), 'Ir a pagar · $450');
 });
 
 test('datos estructurados: Course, Event y FAQPage con los valores de pantalla', () => {
@@ -249,4 +259,28 @@ test('imagen para redes al día con los datos (si falla: node scripts/og-curso-d
     horario: rangoHorario(ded.edicion!.horaInicio, ded.edicion!.horaFin),
     precio: precioTexto(ded.precio!)
   });
+});
+
+test('páginas de resultado: textos con los datos del curso', () => {
+  const R = TEXTOS_INSCRIPCION.resultados;
+  assert.equal(rellenar(R.aprobado.texto, ded), 'Recibimos tu pago de $450. Te contactaremos para confirmar tu lugar.');
+  assert.equal(rellenar(TEXTOS_INSCRIPCION.queSigue.pasos[2], ded), 'El 25 de febrero, conéctate a las 5:00 p.m.');
+  // La página no conoce el consecutivo: ningún texto de resultado habla del bono.
+  assert.doesNotMatch(JSON.stringify(R), /bono|primeros|\{bono/i);
+});
+
+test('calendario .ics en URL fija, fuera de /inscripcion/', () => {
+  assert.equal(urlCalendario(ded.slug), '/cursos/deducciones-que-si-cuentan/sesion.ics');
+});
+
+test('calendario .ics: hora de la sesión en UTC, sin enlace de videollamada', () => {
+  const ics = icsSesion(ded as never, 'lgo.mx');
+  assert.ok(ics.endsWith('\r\n'));
+  const l = ics.split('\r\n');
+  assert.ok(l.includes('UID:CUR-DED-2027-01@lgo.mx'));
+  assert.ok(l.includes('DTSTART:20270225T230000Z')); // 5:00 p.m. del centro de México
+  assert.ok(l.includes('DTEND:20270226T020000Z'));   // 8:00 p.m.
+  assert.ok(l.includes('SUMMARY:Deducciones que sí cuentan'));
+  assert.ok(l.includes('LOCATION:En vivo por videollamada'));
+  assert.doesNotMatch(ics, /https?:\/\//);
 });
