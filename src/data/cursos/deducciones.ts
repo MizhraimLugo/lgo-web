@@ -313,6 +313,11 @@ export const deducciones: Curso = {
         },
         { pregunta: '¿Queda grabado?', respuesta: 'Sí. Tu lugar incluye la grabación completa.' },
         {
+          pregunta: '¿Cuándo recibo la grabación?',
+          respuesta:
+            'Dos días después de la sesión te damos acceso por Google Drive. El acceso es permanente.'
+        },
+        {
           pregunta: '¿Y si ya no puedo asistir?',
           respuesta:
             'No hay reembolsos. Si no puedes asistir, recibes la grabación completa de la sesión.'

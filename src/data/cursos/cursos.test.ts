@@ -223,7 +223,7 @@ test('datos estructurados: Course, Event y FAQPage con los valores de pantalla',
   assert.equal(ev.organizer.name, 'Grupo LGO');
   assert.equal(ev.performer.name, 'Edgar Lugo');
   const faq = ld[2] as Record<string, any>;
-  assert.equal(faq.mainEntity.length, 21);
+  assert.equal(faq.mainEntity.length, 22);
   assert.equal(faq.dateModified, '2026-12-16');
 
   // Cerrado: sin Event, sin oferta ni fechas.
