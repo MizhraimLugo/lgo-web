@@ -147,7 +147,7 @@ Lógica en `netlify/lib/cursos-correos.js` (sin red; pruebas en
   Apple con el `.ics`, Outlook). Es el enlace de los correos y del WhatsApp.
 
 Variables nuevas: `CURSOS_EMAIL_ALUMNO_FROM` (p. ej.
-`Grupo LGO · Cursos <cursos@lgo.mx>`, dominio verificado en Resend),
+`Grupo LGO · Cursos <cursos@send.lgo.mx>`: el dominio debe ser el verificado en Resend, el mismo de `LEAD_EMAIL_FROM`),
 `CURSOS_EMAIL_REPLY_TO` (opcional; por omisión contacto@lgo.mx),
 `CURSOS_ADMIN_TOKEN` (16 caracteres o más), `CURSOS_ENLACE_SESION` (antes del
 día de la sesión) y, opcional, `CURSOS_SHEET_REGISTRO_TAB`.

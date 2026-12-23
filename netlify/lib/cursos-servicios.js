@@ -203,7 +203,7 @@ export function registroAutomatizacion() {
 
 /**
  * Envío de correo al alumno por Resend. Remitente CURSOS_EMAIL_ALUMNO_FROM
- * (p. ej. "Grupo LGO · Cursos <cursos@lgo.mx>"); las respuestas van a
+ * (p. ej. "Grupo LGO · Cursos <cursos@send.lgo.mx>"; mismo dominio verificado que LEAD_EMAIL_FROM); las respuestas van a
  * CURSOS_EMAIL_REPLY_TO o, si no está, a contacto@lgo.mx.
  */
 export function correoAlumno() {
