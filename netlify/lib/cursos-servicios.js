@@ -10,6 +10,7 @@ import { mkdir, readFile, writeFile, readdir, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { COLUMNAS } from './cursos-registro.js';
+import { enviarConfirmacion } from './cursos-correos.js';
 
 // ── Almacén ─────────────────────────────────────────────────────
 
@@ -179,9 +180,70 @@ export function hojaGoogle() {
   };
 }
 
+/** Pestaña "Registro de automatización" (OT-3): cada envío y cada error. */
+export const pestanaRegistro = () => process.env.CURSOS_SHEET_REGISTRO_TAB || 'Registro de automatización';
+
+/** Agrega una fila al registro de automatización. Sin datos personales:
+ *  el destinatario es el identificador de inscripción. */
+export function registroAutomatizacion() {
+  return async (fila) => {
+    const id = process.env.CURSOS_SHEET_ID;
+    if (!id) throw new Error('Falta CURSOS_SHEET_ID');
+    const rango = encodeURIComponent(`'${pestanaRegistro().replace(/'/g, "''")}'!A:I`);
+    const r = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id)}/values/${rango}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${await tokenGoogle()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ values: [fila] })
+    });
+    if (!r.ok) throw new Error(`Google Sheets ${r.status}`);
+  };
+}
+
+// ── Correo al alumno (OT-3) ─────────────────────────────────────
+
+/**
+ * Envío de correo al alumno por Resend. Remitente CURSOS_EMAIL_ALUMNO_FROM
+ * (p. ej. "Grupo LGO · Cursos <cursos@lgo.mx>"); las respuestas van a
+ * CURSOS_EMAIL_REPLY_TO o, si no está, a contacto@lgo.mx.
+ */
+export function correoAlumno() {
+  return async ({ para, asunto, texto }) => {
+    const clave = process.env.RESEND_API_KEY;
+    const de = process.env.CURSOS_EMAIL_ALUMNO_FROM;
+    if (!clave || !de) throw new Error('Faltan variables de correo al alumno (RESEND_API_KEY, CURSOS_EMAIL_ALUMNO_FROM)');
+    if (!para) throw new Error('Inscripción sin correo');
+    const r = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${clave}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: de,
+        to: [para],
+        reply_to: process.env.CURSOS_EMAIL_REPLY_TO || 'contacto@lgo.mx',
+        subject: asunto,
+        text: texto
+      })
+    });
+    if (!r.ok) throw new Error(`Resend ${r.status}`);
+  };
+}
+
+/** Nota del registro según el contexto: las vistas previas se marcan como prueba. */
+export const notaContexto = (contexto) => (contexto === 'production' ? '' : `prueba (${contexto || 'local'})`);
+
+/** Dependencias de los correos al alumno para una función. */
+export function depsCorreos({ contexto, store } = {}) {
+  return {
+    store,
+    correo: correoAlumno(),
+    registro: registroAutomatizacion(),
+    aviso: (asunto, texto) => enviarCorreo(asunto, texto),
+    notas: notaContexto(contexto)
+  };
+}
+
 // ── Avisos por correo ───────────────────────────────────────────
 
-async function enviarCorreo(asunto, texto) {
+export async function enviarCorreo(asunto, texto) {
   const clave = process.env.RESEND_API_KEY;
   const para = process.env.LEAD_EMAIL_TO;
   const de = process.env.CURSOS_EMAIL_FROM || process.env.LEAD_EMAIL_FROM;
@@ -214,12 +276,15 @@ function detalle({ curso, pago, inscripcion, estatus, consecutivo }) {
 }
 
 /**
- * Hook de la OT-3 (correo al alumno). Por ahora no hace nada; cuando exista
- * la OT-3, aquí se envía la confirmación al inscrito.
+ * Hook de la OT-3: confirmación de lugar al inscrito. procesarPago lo llama a
+ * lo más una vez por pago (bandera avisoAlumno); si falla, la bandera queda
+ * pendiente y se reintenta con la siguiente notificación de Mercado Pago.
  */
-export async function alAprobarInscripcion(_info) { /* OT-3 */ }
+export async function alAprobarInscripcion(info, opciones = {}) {
+  return enviarConfirmacion(depsCorreos(opciones), info);
+}
 
-export function avisosCorreo() {
+export function avisosCorreo(opciones = {}) {
   return {
     pagoAprobado: (info) => enviarCorreo(
       `Inscripción pagada · ${info.curso.edicion.clave} · #${info.consecutivo}`,
@@ -233,7 +298,7 @@ export function avisosCorreo() {
       `Revisar pago · ${info.curso?.edicion?.clave || ''} · ${info.motivo}`,
       `Mercado Pago confirmó un pago que requiere revisión manual (${info.motivo}). No se hizo ningún reembolso automático.\n\n${detalle(info)}`
     ),
-    alumno: (info) => alAprobarInscripcion(info),
+    alumno: (info) => alAprobarInscripcion(info, opciones),
     publicar: () => publicarSitio()
   };
 }

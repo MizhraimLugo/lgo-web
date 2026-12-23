@@ -1,0 +1,122 @@
+---
+// /cursos/<slug>/calendario/ — agregar la sesión al calendario en un toque
+// (OT-3). El .ics directo en Android solo ofrece descargar el archivo; aquí
+// Google Calendar y Outlook abren el evento ya lleno, y en iPhone el .ics
+// se abre con "Agregar al calendario". Es el enlace de los correos y de los
+// mensajes por WhatsApp. noindex y fuera del sitemap.
+//
+// Misma identidad que las páginas de resultado de la inscripción.
+
+import Base from '@layouts/Base.astro';
+import {
+  cursos,
+  type Curso,
+  type Edicion,
+  TEXTOS_CALENDARIO as T,
+  enlaceGoogleCalendar,
+  enlaceOutlook,
+  fechaLarga,
+  horarioConZona,
+  tieneComercial,
+  urlCalendario,
+  urlCurso,
+  urlPaginaCalendario
+} from '@data/cursos/index.ts';
+
+export function getStaticPaths() {
+  return cursos
+    .filter((c) => tieneComercial(c) && c.edicion)
+    .map((course) => ({ params: { slug: course.slug }, props: { course } }));
+}
+
+interface Props { course: Curso & { edicion: Edicion } }
+const { course } = Astro.props;
+const e = course.edicion;
+const sesion = [fechaLarga(e.fechaISO), horarioConZona(e), course.formato.texto];
+const opciones = [
+  { texto: T.google, nota: T.googleNota, href: enlaceGoogleCalendar(course), externo: true },
+  { texto: T.apple, nota: T.appleNota, href: urlCalendario(course.slug), externo: false },
+  { texto: T.outlook, nota: T.outlookNota, href: enlaceOutlook(course), externo: true }
+];
+---
+<Base title={`${T.titulo} | ${course.tituloCorto} | Grupo LGO`} description={course.promesa} path={urlPaginaCalendario(course.slug)} noindex={true}>
+
+  <section class="section-roomy band-cream cal">
+    <div class="container-narrow">
+      <h1>{T.titulo}</h1>
+      <p class="lead cal-lead">{T.texto}</p>
+
+      <div class="cal-tarjeta">
+        <p class="cal-tarjeta-k">{course.tituloCorto}</p>
+        <ul>
+          {sesion.map((t) => <li>{t}</li>)}
+        </ul>
+        <div class="cal-botones">
+          {opciones.map((o, i) => (
+            <a
+              class={i === 0 ? 'btn btn-primary' : 'btn btn-ghost'}
+              href={o.href}
+              {...(o.externo ? { target: '_blank', rel: 'noopener' } : {})}
+            >
+              <span>{o.texto}</span>
+              <small>{o.nota}</small>
+            </a>
+          ))}
+        </div>
+      </div>
+
+      <p class="cal-nota">{T.enlace}</p>
+      <p class="cal-volver"><a href={urlCalendario(course.slug)} download="sesion.ics">{T.otro}</a></p>
+      <p class="cal-volver"><a href={urlCurso(course)}>← {course.tituloCorto}</a></p>
+    </div>
+  </section>
+
+</Base>
+
+<style>
+  .cal h1 { margin: 0 0 1rem; max-width: 22ch; }
+  .cal-lead { max-width: 52ch; margin: 0; }
+
+  .cal-tarjeta {
+    margin-top: 2rem;
+    max-width: 30rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-top: 3px solid var(--color-accent);
+    border-radius: var(--radius-sm);
+    padding: 1.5rem 1.75rem 1.75rem;
+  }
+  .cal-tarjeta-k {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+  .cal-tarjeta ul { list-style: none; padding: 0; margin: 0.75rem 0 1.5rem; }
+  .cal-tarjeta li {
+    font-size: var(--text-sm);
+    color: var(--color-foreground);
+    padding: 0.55rem 0;
+    border-top: 1px solid var(--color-border);
+  }
+  .cal-tarjeta li:first-child { border-top: 0; font-weight: 600; color: var(--color-foreground-strong); }
+
+  .cal-botones { display: flex; flex-direction: column; gap: 0.75rem; }
+  .cal-botones .btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    width: 100%;
+  }
+  .cal-botones small { font-size: var(--text-xs, 0.75rem); font-weight: 400; opacity: 0.85; }
+
+  .cal-nota { margin: 2rem 0 0; max-width: 52ch; line-height: 1.6; font-size: var(--text-sm); }
+  .cal-volver { margin-top: 1.25rem; font-size: var(--text-sm); }
+  .cal-volver a {
+    color: var(--color-accent-strong);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .cal-volver a:hover { color: var(--color-accent-deep); text-decoration: underline; }
+</style>

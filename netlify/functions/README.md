@@ -21,6 +21,8 @@ estas funciones corren aparte y se sirven en `/.netlify/functions/<nombre>`.
 | `curso-disponibilidad` | ✅ | ¿Sigue abierta la inscripción? (cierre por fecha o cupo interno, sin revelar el cupo) | — |
 | `curso-limpieza` | ✅ programada (diaria) | Borra inscripciones pendientes de más de 30 días | — |
 | `curso-cierre-publicar` | ✅ programada (00:10 CDMX) | Republica el sitio una vez al pasar el cierre de una edición | `CURSOS_BUILD_HOOK_URL` |
+| `curso-recordatorios` | ✅ programada (cada hora) | Recordatorios previos a la sesión (OT-3) a los inscritos pagados, una vez cada uno | Resend, `CURSOS_EMAIL_ALUMNO_FROM`, `CURSOS_ENLACE_SESION`, `GOOGLE_SA_*`, `CURSOS_SHEET_ID` |
+| `curso-reenviar` | ✅ | Reenvío manual de la confirmación (o de un recordatorio, para probar plantillas) a una inscripción pagada | `CURSOS_ADMIN_TOKEN` + las de `curso-recordatorios` |
 | `m40-lead` | ✅ | Lead de la autoevaluación de Modalidad 40 → tarea en la lista "Amparo M40" | `CLICKUP_API_TOKEN`, `CLICKUP_M40_LIST_ID` |
 
 > `m40-lead` usa su **propia** lista (`CLICKUP_M40_LIST_ID`): `CLICKUP_LIST_ID`
@@ -69,8 +71,9 @@ curso-webhook (notificación de Mercado Pago) → el ÚNICO que registra:
   `Revisar: fuera de cierre` / `Revisar: fuera de cupo` (o `Revisar: pago
   duplicado`), sin consecutivo, y aviso. Nunca se reembolsa en automático.
 - Si la hoja falla, el webhook responde 500 y Mercado Pago reintenta.
-- Hook de la OT-3 (correo al alumno): `alAprobarInscripcion` en
-  `netlify/lib/cursos-servicios.js`, hoy sin efecto.
+- Correo al alumno (OT-3): `alAprobarInscripcion` en
+  `netlify/lib/cursos-servicios.js` envía la confirmación de lugar. Ver
+  "Cursos: correos al alumno (OT-3)".
 - **Almacén por contexto:** producción usa `cursos-inscripciones`; vistas
   previas, ramas y local usan `cursos-inscripciones-pruebas` (según
   `context.deploy.context`). Así un pago de prueba no consume el consecutivo
@@ -114,3 +117,37 @@ curso-webhook (notificación de Mercado Pago) → el ÚNICO que registra:
 - El pago se verifica **siempre server-side** antes de entregar el documento.
 - Dependencias: `mercadopago` (SDK oficial) y `@netlify/blobs`. Las demás
   funciones usan `fetch` nativo.
+
+
+## Cursos: correos al alumno (OT-3)
+
+Lógica en `netlify/lib/cursos-correos.js` (sin red; pruebas en
+`cursos-correos.test.mjs`). Textos: OT-3 v1.3, sin emojis, firma institucional.
+
+- **Confirmación de lugar**: la dispara `curso-webhook` una sola vez por pago
+  aprobado (bandera `avisoAlumno`). Lleva el bono si el consecutivo está dentro
+  de `edicion.bono.limite` y la petición de constancia si pidió factura. Hasta
+  3 intentos; si fallan, aviso a contacto@lgo.mx y la bandera queda pendiente
+  para el siguiente reintento de Mercado Pago.
+- **Recordatorios**: `edicion.recordatorios` en `src/data/cursos/<curso>.ts`.
+  `curso-recordatorios` corre cada hora; cada inscrito pagado recibe cada uno
+  una vez (reclamo con escritura condicional sobre su inscripción). Quien se
+  inscribe después de la hora de un recordatorio no lo recibe. El de una hora
+  antes necesita `CURSOS_ENLACE_SESION`; si falta, no sale y se avisa una vez.
+  Las funciones programadas solo corren en producción.
+- **Registro**: cada envío y cada error en la pestaña
+  `CURSOS_SHEET_REGISTRO_TAB` (por omisión "Registro de automatización"), con
+  el identificador de inscripción, nunca el correo. Fuera de producción, la
+  columna Notas dice "prueba".
+- **Reenvío manual**:
+  `curl -X POST https://lgo.mx/.netlify/functions/curso-reenviar -H "Authorization: Bearer $CURSOS_ADMIN_TOKEN" -d '{"inscripcion":"<columna L>"}'`.
+  Con `"plantilla": "tres-dias" | "un-dia" | "una-hora"` manda ese recordatorio
+  (para probar plantillas en una vista previa) sin tocar las banderas.
+- **Calendario en un toque**: `/cursos/<slug>/calendario/` (Google Calendar,
+  Apple con el `.ics`, Outlook). Es el enlace de los correos y del WhatsApp.
+
+Variables nuevas: `CURSOS_EMAIL_ALUMNO_FROM` (p. ej.
+`Grupo LGO · Cursos <cursos@lgo.mx>`, dominio verificado en Resend),
+`CURSOS_EMAIL_REPLY_TO` (opcional; por omisión contacto@lgo.mx),
+`CURSOS_ADMIN_TOKEN` (16 caracteres o más), `CURSOS_ENLACE_SESION` (antes del
+día de la sesión) y, opcional, `CURSOS_SHEET_REGISTRO_TAB`.
