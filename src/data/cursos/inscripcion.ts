@@ -47,7 +47,7 @@ export const TEXTOS_INSCRIPCION = {
     titulo: 'Qué sigue',
     pasos: [
       'Te escribimos para confirmar tu lugar y enviarte tu factura si la pediste.',
-      'Unos días antes recibes el enlace de la sesión.',
+      'Una hora antes de la sesión recibes por correo el enlace para entrar.',
       'El {dia}, conéctate a las {horaInicio}' // {horaInicio} ya termina en "p.m."
     ]
   },
