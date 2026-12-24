@@ -48,7 +48,20 @@ export const deducciones: Curso = {
     cierreInscripcionesISO: '2027-02-24',
     // Formulario de inscripción y cobro (OT-2).
     enlacePago: '/cursos/deducciones-que-si-cuentan/inscripcion/',
-    bono: { texto: 'una llamada de revisión de 30 minutos sin costo', limite: 30 }
+    bono: {
+      texto: 'una llamada de revisión de 30 minutos sin costo',
+      limite: 30,
+      // Decidido el 21-dic-2026: después de la sesión, dentro de la ventana
+      // de acreditación.
+      agenda: 'La agendamos contigo después de la sesión, entre el 26 de febrero y el 26 de marzo.'
+    },
+    // Correos previos (OT-3): lunes 22-feb y miércoles 24-feb a las 10:00, y
+    // el jueves 25-feb una hora antes, con el enlace de la videollamada.
+    recordatorios: [
+      { clave: 'tres-dias', diasAntes: 3, hora: '10:00' },
+      { clave: 'un-dia', diasAntes: 1, hora: '10:00' },
+      { clave: 'una-hora', minutosAntes: 60 }
+    ]
   },
   precio: { monto: 450, moneda: 'MXN', ivaIncluido: true },
   instructor: { nombre: 'Edgar Lugo', cargo: 'Socio Director', organizacion: 'Grupo LGO' },

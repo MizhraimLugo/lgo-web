@@ -24,6 +24,12 @@
 [functions."curso-cierre-publicar"]
   schedule = "10 6 * * *"
 
+# Recordatorios por correo a los inscritos (OT-3): revisa cada hora, al minuto 0,
+# qué recordatorio de `edicion.recordatorios` ya toca. Cada inscrito recibe cada
+# uno una sola vez.
+[functions."curso-recordatorios"]
+  schedule = "0 * * * *"
+
 # Para `netlify dev`: Astro corre en :4321 y Netlify lo proxea + sirve las
 # funciones en /.netlify/functions/<nombre>.
 [dev]
