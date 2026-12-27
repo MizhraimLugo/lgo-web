@@ -19,6 +19,7 @@ import Base from '@layouts/Base.astro';
 import AvisoSimplificado from '@components/AvisoSimplificado.astro';
 import Faq from '@components/Faq.astro';
 import { business } from '@data/business';
+import { contenidoCurso } from '@data/meta-pixel';
 import {
   type Curso,
   type PaginaComercial,
@@ -73,6 +74,7 @@ const datosLd = jsonLdComercial(
 );
 
 const precio = course.precio;
+const pixel = contenidoCurso(course);
 const formEndpoint = `https://formsubmit.co/${business.email}`;
 const subjectLabel = 'Lista de espera';
 ---
@@ -82,6 +84,8 @@ const subjectLabel = 'Lista de espera';
   path={path}
   ogImage={ogImage}
   extraJsonLd={[breadcrumbLd, ...datosLd]}
+  pixelViewContent={pixel.nombre}
+  pixelContenido={pixel}
 >
 
   <!-- ═══ ENCABEZADO ═══ -->

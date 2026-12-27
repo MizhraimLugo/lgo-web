@@ -481,9 +481,11 @@ import AvisoSimplificado from '@components/AvisoSimplificado.astro';
     // lo valida; si no existe, cae al saludo genérico.
     const docPre = params.get('doc');
     if (docPre && /^[a-z0-9-]+$/.test(docPre)) estado.documento_id = docPre;
-    let ordenUrl = params.get('orden');
+    // LimpiarDireccion.astro ya quitó de la dirección los datos del pago.
+    const retorno: { orden?: string; payment_id?: string } = history.state?.lgoRetorno ?? {};
+    let ordenUrl: string | null = retorno.orden ?? params.get('orden');
     if (!ordenUrl) { try { ordenUrl = sessionStorage.getItem('lgo_orden'); } catch {} }
-    if (ordenUrl) manejarRetornoPago(ordenUrl, params.get('payment_id'));
+    if (ordenUrl) manejarRetornoPago(ordenUrl, retorno.payment_id ?? params.get('payment_id'));
 
     function finPago(tipo: 'ok' | 'err', titulo: string, msg: string) {
       payret.className = `payret is-${tipo}`;

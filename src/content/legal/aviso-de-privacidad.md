@@ -1,8 +1,8 @@
 ---
 title: "Aviso de Privacidad Integral"
 description: "Aviso de privacidad integral de Grupo LGO: LGO Abogados & Consultores, S.C. y LGO Servicios Digitales Contables, S.A.S."
-lastUpdated: "2026-10-28"
-privacyVersion: "2026-10-28"
+lastUpdated: "2026-12-26"
+privacyVersion: "2026-12-26"
 ---
 
 Este aviso se emite conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares, publicada en el Diario Oficial de la Federación el 20 de marzo de 2025 (en adelante, la Ley). Los artículos citados corresponden a esa Ley. Los plazos en días se cuentan en días hábiles (artículo 2, fracción VIII).
@@ -79,7 +79,7 @@ Son necesarias para la relación jurídica con usted y no requieren su consentim
 2. Invitarle a cursos, masterclasses, eventos y publicaciones.
 3. Realizar encuestas de satisfacción.
 4. Elaborar estadísticas y analítica para mejorar el sitio web.
-5. Medir el resultado de nuestras campañas publicitarias en Facebook e Instagram, mediante las cookies publicitarias del apartado VIII.
+5. Medir el resultado de nuestras campañas publicitarias en Facebook e Instagram, incluidas las inscripciones a cursos y los pagos que se originan en ellas, mediante las cookies publicitarias del apartado VIII.
 6. Mostrarle anuncios nuestros en Facebook e Instagram si usted ya visitó este sitio (remercadeo), mediante esas mismas cookies.
 
 Puede negarse a estas finalidades en cualquier momento: desmarque la casilla correspondiente en el formulario, use el botón «Configurar cookies» o escriba a contacto@lgo.mx. Las finalidades 5 y 6 dependen exclusivamente de la categoría «Publicitarias» de «Configurar cookies», que viene desactivada.
@@ -107,7 +107,7 @@ Algunos de estos proveedores pueden alojar información fuera de México. Estas 
 | Otras entidades de Grupo LGO | Atención integral de servicios que involucren a más de una división | No (artículo 36, fracción III) |
 | Autoridades administrativas, fiscales y jurisdiccionales, incluidos el Instituto Mexicano del Seguro Social y el Poder Judicial de la Federación | Trámites, cumplimiento, procuración de justicia y defensa de sus asuntos | No (artículo 36, fracciones I, V, VI y VII) |
 | Notarios, corredores públicos, peritos, traductores y corresponsales en el extranjero | Ejecución del encargo contratado | No (artículo 36, fracción IV) |
-| Meta Platforms, Inc., y sus filiales, con domicilio en Estados Unidos de América | Medición del resultado de nuestras campañas publicitarias en Facebook e Instagram y presentación de anuncios a quienes han visitado este sitio. Se transfieren únicamente datos técnicos de navegación, en los términos del apartado VIII | Sí. Usted la acepta o la rechaza desde «Configurar cookies» |
+| Meta Platforms, Inc., y sus filiales, con domicilio en Estados Unidos de América | Medición del resultado de nuestras campañas publicitarias en Facebook e Instagram y presentación de anuncios a quienes han visitado este sitio. Se transfieren únicamente datos técnicos de navegación y las acciones que realiza en este sitio, incluidos el inicio de una inscripción, el pago confirmado de un curso y su monto, en los términos del apartado VIII | Sí. Usted la acepta o la rechaza desde «Configurar cookies» |
 
 </div>
 
@@ -172,7 +172,7 @@ Si considera que su solicitud no fue atendida conforme a la Ley, puede presentar
 
 - **Necesarias:** permiten el funcionamiento del sitio, el envío de formularios, el procesamiento de pagos y el registro de su elección sobre cookies. No pueden desactivarse.
 - **Analíticas:** Google Analytics, mediante Google Tag Manager, para medir visitas y uso del sitio. **Solo se activan si usted las acepta.**
-- **Publicitarias:** Pixel de Meta, de Meta Platforms, Inc., para medir el resultado de nuestras campañas publicitarias en Facebook e Instagram y para mostrar anuncios a quienes han visitado este sitio. Si usted las acepta, Meta recibe datos técnicos de navegación: dirección IP, tipo de navegador y dispositivo, páginas de este sitio que visita, identificadores de cookies y las acciones de contacto que realiza en él, como el clic para escribirnos por WhatsApp. Meta puede relacionar estos datos con su cuenta de Facebook o Instagram y los trata conforme a su propia política de privacidad, incluso fuera del territorio nacional. No enviamos a Meta su nombre, correo electrónico, número telefónico ni el contenido de los formularios o mensajes. **Solo se activan si usted las acepta**; dejan de operar desde el momento en que retira su aceptación, y puede eliminar las cookies ya guardadas desde la configuración de su navegador.
+- **Publicitarias:** Pixel de Meta, de Meta Platforms, Inc., para medir el resultado de nuestras campañas publicitarias en Facebook e Instagram y para mostrar anuncios a quienes han visitado este sitio. Si usted las acepta, Meta recibe datos técnicos de navegación: dirección IP, tipo de navegador y dispositivo, páginas de este sitio que visita, identificadores de cookies y las acciones que realiza en él: el clic para escribirnos por WhatsApp, la consulta de la página de un curso, el inicio de una inscripción y la confirmación de su pago, con el nombre del curso, su precio o el monto pagado, la moneda y un identificador aleatorio de la operación. Meta puede relacionar estos datos con su cuenta de Facebook o Instagram y los trata conforme a su propia política de privacidad, incluso fuera del territorio nacional. No enviamos a Meta su nombre, correo electrónico, número telefónico, Registro Federal de Contribuyentes, datos de su tarjeta ni el contenido de los formularios o mensajes. **Solo se activan si usted las acepta**; dejan de operar desde el momento en que retira su aceptación, y puede eliminar las cookies ya guardadas desde la configuración de su navegador.
 
 Puede cambiar su elección en cualquier momento desde «Configurar cookies», al pie de cada página.
 

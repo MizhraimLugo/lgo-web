@@ -3,14 +3,15 @@
 //  PIXEL DE META — carga condicionada al consentimiento
 // ════════════════════════════════════════════════════════════════
 //
-// Un solo componente para todo el sitio, montado una vez en Base.astro. Mide
-// tres cosas:
+// Un solo componente para todo el sitio, montado una vez en Base.astro. Mide:
 //
 //   · PageView    → en todas las páginas, al inicializar.
 //   · ViewContent → solo donde la página lo pide por la prop `viewContent`,
 //                   con ese nombre como `content_name`.
 //   · Contact     → al salir a WhatsApp, por clic en enlace o por el evento
 //                   `lgo:whatsapp` de una isla que abre la ventana a mano.
+//   · InitiateCheckout → cuando el formulario de un curso ya creó el cobro.
+//   · Purchase    → cuando el servidor confirmó el pago (@data/meta-compra).
 //
 // Qué NO hace, a propósito:
 //
@@ -19,15 +20,20 @@
 //   · No incluye el bloque <noscript> de Meta: sin JavaScript no hay
 //     consentimiento que leer, así que ese píxel de imagen se dispararía
 //     siempre, sin haber preguntado.
-//   · No manda datos personales, ni parámetros de la URL, ni el texto
-//     prellenado del mensaje de WhatsApp. El único parámetro que viaja es
-//     `content_name`, y siempre es un nombre de página de nuestro catálogo.
+//   · No manda datos personales ni el texto prellenado del mensaje de
+//     WhatsApp. Viajan el nombre de la página o del curso, su precio y moneda,
+//     y en la compra un identificador aleatorio.
+//   · No opera el pixel real fuera de lgo.mx (`pixelPara`).
+//
+// OJO: el script de Meta manda por su cuenta la dirección COMPLETA de la
+// página, con sus parámetros. Donde pueda traer datos de un pago hay que
+// limpiarla antes: ver LimpiarDireccion.astro.
 //
 // El consentimiento lo administra CookieConsent.astro. Este componente lo
 // consulta de dos maneras y hacen falta las dos; ver el comentario del
 // arranque, al final del script.
 
-import { pixelActivo } from '@data/meta-pixel';
+import { pixelActivo, type ContenidoPixel } from '@data/meta-pixel';
 
 export interface Props {
   /**
@@ -36,9 +42,14 @@ export interface Props {
    * `Contact` que salgan de esta página.
    */
   viewContent?: string;
+  /**
+   * Producto del que trata la página. No emite nada por sí solo: da nombre,
+   * valor y moneda a los eventos que ocurran en ella.
+   */
+  contenido?: ContenidoPixel;
 }
 
-const { viewContent } = Astro.props;
+const { viewContent, contenido } = Astro.props;
 ---
 {/*
   El marcador es el interruptor del script: sin él no se registra ningún
@@ -47,21 +58,36 @@ const { viewContent } = Astro.props;
   atributo de datos es como el resto del sitio pasa configuración a sus islas.
 */}
 {pixelActivo() && (
-  <div data-meta-pixel data-view-content={viewContent ?? ''} hidden></div>
+  <div
+    data-meta-pixel
+    data-view-content={viewContent ?? ''}
+    data-contenido={contenido ? JSON.stringify(contenido) : undefined}
+    hidden
+  ></div>
 )}
 
 <script>
   import {
-    META_PIXEL_ID,
+    EVENTO_COMPRA,
+    EVENTO_INICIO_PAGO,
     EVENTO_WHATSAPP,
-    VENTANA_ANTIRREPETICION_MS
+    VENTANA_ANTIRREPETICION_MS,
+    parametros,
+    pixelPara,
+    type ContenidoPixel
   } from '@data/meta-pixel';
+  import type { CompraConfirmada } from '@data/meta-compra';
   import { EVENTO_CONSENTIMIENTO, type ConsentimientoCookies } from '@data/analytics';
 
   const marcador = document.querySelector<HTMLElement>('[data-meta-pixel]');
 
-  if (META_PIXEL_ID && marcador) {
+  const pixelId = pixelPara(location.hostname);
+
+  if (pixelId && marcador) {
     const viewContent = marcador.dataset.viewContent || '';
+    const contenido: ContenidoPixel | null = marcador.dataset.contenido
+      ? JSON.parse(marcador.dataset.contenido)
+      : null;
 
     /** El script de Meta ya está en la página. No se descarga dos veces. */
     let cargado = false;
@@ -103,10 +129,10 @@ const { viewContent } = Astro.props;
       //
       // La coincidencia avanzada automática es otra cosa y no se apaga aquí:
       // está desactivada en la configuración del pixel en Meta.
-      fbq('set', 'autoConfig', false, META_PIXEL_ID);
-      fbq('init', META_PIXEL_ID);
+      fbq('set', 'autoConfig', false, pixelId);
+      fbq('init', pixelId);
       fbq('track', 'PageView');
-      if (viewContent) fbq('track', 'ViewContent', { content_name: viewContent });
+      if (viewContent) fbq('track', 'ViewContent', parametros({ ...contenido, nombre: viewContent }));
 
       const s = document.createElement('script');
       s.async = true;
@@ -140,7 +166,8 @@ const { viewContent } = Astro.props;
     };
 
     /** Nombre de la página de origen. Nunca la URL con sus parámetros. */
-    const nombrePagina = () => viewContent || document.title || location.pathname;
+    const nombrePagina = () =>
+      viewContent || contenido?.nombre || document.title || location.pathname;
 
     const contact = (contentName: string) => {
       if (!permitido || !cargado) return;
@@ -164,6 +191,25 @@ const { viewContent } = Astro.props;
     window.addEventListener(EVENTO_WHATSAPP, (ev) => {
       const detalle = (ev as CustomEvent<{ contentName?: string }>).detail;
       contact(detalle?.contentName || nombrePagina());
+    });
+
+    // Cobro creado, a punto de salir a Mercado Pago. Se manda de inmediato y
+    // sin esperar respuesta: medir nunca retrasa el pago.
+    window.addEventListener(EVENTO_INICIO_PAGO, () => {
+      if (permitido && cargado && contenido) fbq('track', 'InitiateCheckout', parametros(contenido));
+    });
+
+    // Compra confirmada por el servidor. `eventID` permite que Meta descarte
+    // el mismo pago si llegara dos veces.
+    window.addEventListener(EVENTO_COMPRA, (ev) => {
+      const c = (ev as CustomEvent<CompraConfirmada>).detail;
+      if (!permitido || !cargado || !contenido || !c?.evento) return;
+      fbq(
+        'track',
+        'Purchase',
+        parametros({ nombre: contenido.nombre, valor: c.valor, moneda: c.moneda }),
+        { eventID: c.evento }
+      );
     });
 
     // ── Arranque ──

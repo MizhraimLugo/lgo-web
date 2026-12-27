@@ -39,6 +39,11 @@ export const EN_PROCESO_MS = 2 * 60 * 1000;
 /** Días que se guardan las inscripciones que nunca se pagaron. */
 export const DIAS_PENDIENTES = 30;
 
+/** Plazo tras el pago en que curso-estado entrega el identificador de evento.
+ *  Meta empareja repetidos dentro de 48 h; con 24, abrir la liga en otro
+ *  navegador no puede contar una segunda venta. */
+export const PLAZO_EVENTO_MS = 24 * 3600 * 1000;
+
 export const ESTATUS = {
   aprobado: 'Aprobado',
   fueraDeCupo: 'Revisar: fuera de cupo',
@@ -120,13 +125,16 @@ export async function disponibilidad(store, curso, ahora = new Date()) {
 
 // ── Alta de inscripción pendiente ───────────────────────────────
 
-export async function crearInscripcion(store, curso, datos, { id, ahora = new Date() }) {
+/** `evento`: identificador aleatorio para medir la compra; no se deriva de
+ *  ningún dato del alumno ni del pago. */
+export async function crearInscripcion(store, curso, datos, { id, evento, ahora = new Date() }) {
   const inscripcion = {
     id,
     curso: curso.clave,
     claveEdicion: curso.edicion.clave,
     ...datos,
     estado: 'pendiente',
+    ...(evento ? { evento } : {}),
     creado: ahora.toISOString()
   };
   await store.set(PREFIJO_INSCRIPCION + id, inscripcion);
@@ -382,6 +390,26 @@ export async function procesarPago(deps, { curso, pago, ahora = new Date() }) {
   }
 
   return { resultado: datos.estatus, consecutivo: datos.consecutivo };
+}
+
+// ── Estado para medir la compra ─────────────────────────────────
+
+/**
+ * Lo que la página de pago aprobado puede saber de una inscripción. Solo
+ * "Aprobado" la marca como pagada: los estatus "Revisar" responden igual que
+ * una pendiente o inexistente. Pasado el plazo (o en inscripciones anteriores
+ * a este dato) sigue aprobada, pero sin identificador: ya no se mide.
+ */
+export async function estadoCompra(store, curso, inscripcionId, ahora = new Date()) {
+  const insc = (await store.get(PREFIJO_INSCRIPCION + inscripcionId))?.data;
+  if (insc?.estado !== 'pagada' || insc.claveEdicion !== curso.edicion?.clave) return { aprobada: false };
+  const enPlazo = ahora - new Date(insc.pagado) < PLAZO_EVENTO_MS;
+  return {
+    aprobada: true,
+    valor: Number(curso.precio.monto),
+    moneda: curso.precio.moneda,
+    ...(insc.evento && enPlazo ? { evento: insc.evento } : {})
+  };
 }
 
 // ── Limpieza ────────────────────────────────────────────────────

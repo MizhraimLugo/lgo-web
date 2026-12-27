@@ -37,8 +37,11 @@ export const CONSENT_KEY = 'lgo:cookies';
  * v2: entra la categoría `publicitarias` (pixel de Meta). Quien ya había
  * elegido con el esquema v1 nunca dijo nada sobre publicidad, así que se le
  * pregunta de nuevo; dar por aceptado lo que no se preguntó no es una opción.
+ *
+ * v3: las publicitarias miden además el inicio de una inscripción, el pago de
+ * un curso y su monto. Quien aceptó con v2 no supo de eso.
  */
-export const CONSENT_VERSION = 2;
+export const CONSENT_VERSION = 3;
 
 /**
  * Evento de DOM que dispara el banner cada vez que aplica una elección, con el
@@ -83,7 +86,7 @@ export const CATEGORIAS = [
     id: 'publicitarias',
     titulo: 'Publicitarias',
     texto:
-      'Pixel de Meta (Facebook e Instagram), para medir el resultado de nuestras campañas y mostrar anuncios a quienes visitaron el sitio. Meta recibe datos técnicos de su navegación en este sitio. Solo se activan si usted las acepta.',
+      'Pixel de Meta (Facebook e Instagram), para medir el resultado de nuestras campañas y mostrar anuncios a quienes visitaron el sitio. Meta recibe datos técnicos de su navegación y las acciones que realiza en este sitio, incluidos el inicio de una inscripción, el pago de un curso y su monto. Solo se activan si usted las acepta.',
     obligatoria: false
   }
 ] as const;

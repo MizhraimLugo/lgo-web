@@ -13,6 +13,7 @@
 import Base from '@layouts/Base.astro';
 import AvisoSimplificado from '@components/AvisoSimplificado.astro';
 import { business } from '@data/business';
+import { contenidoCurso } from '@data/meta-pixel';
 import {
   cursos,
   type Curso,
@@ -49,7 +50,7 @@ const whatsapp = enlaceWhatsapp(course, business.whatsappUrl);
 const resumen = abierto ? textos(c.tarjeta.lista, course, true) : [];
 const endpoint = '/.netlify/functions/curso-inscripcion';
 ---
-<Base title={`${titulo} | Grupo LGO`} description={course.promesa} path={path} noindex={true}>
+<Base title={`${titulo} | Grupo LGO`} description={course.promesa} path={path} noindex={true} pixelContenido={contenidoCurso(course)}>
 
   <section class="section-roomy">
     <div class="container-narrow insc">
@@ -249,6 +250,8 @@ const endpoint = '/.netlify/functions/curso-inscripcion';
 </style>
 
 <script>
+  import { EVENTO_INICIO_PAGO } from '@data/meta-pixel';
+
   const form = document.querySelector<HTMLFormElement>('[data-inscripcion]');
   if (form) {
     const avisoCerrado = document.querySelector<HTMLElement>('[data-error-cerrado]');
@@ -299,6 +302,8 @@ const endpoint = '/.netlify/functions/curso-inscripcion';
         });
         const j = await r.json().catch(() => ({}));
         if (r.ok && j.init_point) {
+          // Medición: si falla, no puede impedir la salida a pagar.
+          try { window.dispatchEvent(new Event(EVENTO_INICIO_PAGO)); } catch { /* sin medición */ }
           window.location.assign(j.init_point);
           return;
         }
