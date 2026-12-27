@@ -277,8 +277,9 @@ function detalle({ curso, pago, inscripcion, estatus, consecutivo }) {
 
 /**
  * Hook de la OT-3: confirmación de lugar al inscrito. procesarPago lo llama a
- * lo más una vez por pago (bandera avisoAlumno); si falla, la bandera queda
- * pendiente y se reintenta con la siguiente notificación de Mercado Pago.
+ * lo más una vez por pago (bandera avisoAlumno). Si fallan sus intentos, se
+ * avisa a contacto@lgo.mx y se reenvía a mano con curso-reenviar: una nueva
+ * notificación del mismo pago no lo reintenta.
  */
 export async function alAprobarInscripcion(info, opciones = {}) {
   return enviarConfirmacion(depsCorreos(opciones), info);

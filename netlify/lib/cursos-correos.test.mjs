@@ -198,7 +198,7 @@ test('confirmación: se envía con remitente del alumno y se registra', async ()
   assert.deepEqual(d.filas[0].slice(0, 6), ['2026-12-21 00:43', E.clave, AUTOMATIZACION, 'confirmacion', ID1, 'Enviado']);
 });
 
-test('confirmación: tras 3 fallos avisa a contacto y lanza para que el webhook la reintente', async () => {
+test('confirmación: tras 3 fallos avisa a contacto y lanza el error', async () => {
   const d = deps({ falla: Infinity });
   await assert.rejects(() => enviarConfirmacion(d, { curso, inscripcion: inscripcion(ID1), consecutivo: 1 }), /confirmación no enviada/);
   assert.equal(d.avisos.length, 1);

@@ -127,8 +127,8 @@ Lógica en `netlify/lib/cursos-correos.js` (sin red; pruebas en
 - **Confirmación de lugar**: la dispara `curso-webhook` una sola vez por pago
   aprobado (bandera `avisoAlumno`). Lleva el bono si el consecutivo está dentro
   de `edicion.bono.limite` y la petición de constancia si pidió factura. Hasta
-  3 intentos; si fallan, aviso a contacto@lgo.mx y la bandera queda pendiente
-  para el siguiente reintento de Mercado Pago.
+  3 intentos; si fallan, aviso a contacto@lgo.mx y se reenvía a mano (ver
+  "Reenvío manual"). Otra notificación del mismo pago no lo reintenta.
 - **Recordatorios**: `edicion.recordatorios` en `src/data/cursos/<curso>.ts`.
   `curso-recordatorios` corre cada hora; cada inscrito pagado recibe cada uno
   una vez (reclamo con escritura condicional sobre su inscripción). Quien se

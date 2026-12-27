@@ -195,7 +195,8 @@ const anotar = async (registro, fila) => {
  * Correo de confirmación de lugar. deps: { correo, registro, aviso, notas? }.
  * info: { curso, inscripcion, consecutivo }. Hasta MAX_INTENTOS intentos; si
  * todos fallan, avisa a contacto@lgo.mx y lanza el error (procesarPago lo
- * registra y deja el aviso pendiente para el siguiente reintento del webhook).
+ * registra). Ya no se reintenta solo: con la fila escrita, procesarPago trata
+ * otra notificación del mismo pago como repetida. Sigue el reenvío manual.
  */
 export async function enviarConfirmacion(deps, info, ahora = new Date()) {
   const { curso, inscripcion, consecutivo } = info;
