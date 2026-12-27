@@ -1,8 +1,8 @@
 ---
 title: "Aviso de Privacidad Integral"
 description: "Aviso de privacidad integral de Grupo LGO: LGO Abogados & Consultores, S.C. y LGO Servicios Digitales Contables, S.A.S."
-lastUpdated: "2026-12-26"
-privacyVersion: "2026-12-26"
+lastUpdated: "2026-12-28"
+privacyVersion: "2026-12-28"
 ---
 
 Este aviso se emite conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares, publicada en el Diario Oficial de la Federación el 20 de marzo de 2025 (en adelante, la Ley). Los artículos citados corresponden a esa Ley. Los plazos en días se cuentan en días hábiles (artículo 2, fracción VIII).
