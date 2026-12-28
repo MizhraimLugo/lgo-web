@@ -19,6 +19,7 @@ estas funciones corren aparte y se sirven en `/.netlify/functions/<nombre>`.
 | `curso-inscripcion` | ✅ | Formulario de inscripción a un curso → inscripción pendiente + preferencia de Checkout Pro (precio de `src/data/cursos/`) | `MP_ACCESS_TOKEN` |
 | `curso-webhook` | ✅ | **Único alta de inscritos**: firma validada + pago consultado → una fila en la hoja "Inscritos" + aviso a contacto@lgo.mx | `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `GOOGLE_SA_*`, `CURSOS_SHEET_*`, Resend, `CURSOS_BUILD_HOOK_URL` |
 | `curso-disponibilidad` | ✅ | ¿Sigue abierta la inscripción? (cierre por fecha o cupo interno, sin revelar el cupo) | — |
+| `curso-estado` | ✅ | ¿Está pagada esta inscripción? Para medir la compra en la página de pago aprobado; sin datos del alumno | — |
 | `curso-limpieza` | ✅ programada (diaria) | Borra inscripciones pendientes de más de 30 días | — |
 | `curso-cierre-publicar` | ✅ programada (00:10 CDMX) | Republica el sitio una vez al pasar el cierre de una edición | `CURSOS_BUILD_HOOK_URL` |
 | `curso-recordatorios` | ✅ programada (cada hora) | Recordatorios previos a la sesión (OT-3) a los inscritos pagados, una vez cada uno | Resend, `CURSOS_EMAIL_ALUMNO_FROM`, `CURSOS_ENLACE_SESION`, `GOOGLE_SA_*`, `CURSOS_SHEET_ID` |
@@ -87,6 +88,10 @@ curso-webhook (notificación de Mercado Pago) → el ÚNICO que registra:
   fallan. Las funciones de /contratos siguen con `handler`.
 - Lógica en `netlify/lib/cursos-registro.js`; pruebas:
   `node --test netlify/lib/cursos-registro.test.mjs netlify/lib/cursos-servicios.test.mjs`.
+- **Medición (pixel de Meta)**: la página de pago aprobado pregunta a
+  `curso-estado` antes de mandar `Purchase`; el identificador del evento nace
+  con la inscripción y se entrega hasta 24 h después del pago. Los estatus
+  "Revisar" no cuentan. Pruebas en navegador: `npm run test:navegador`.
 - Los datos de inscritos no se escriben en los registros de las funciones:
   solo identificadores.
 

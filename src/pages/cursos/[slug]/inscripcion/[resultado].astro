@@ -4,6 +4,9 @@
 // visita: lo hace curso-webhook con la notificación validada de Mercado Pago.
 // noindex y fuera del sitemap.
 //
+// Medición: la dirección se limpia antes de que cargue el pixel, y en
+// "aprobado" la compra solo se manda si curso-estado confirma el pago.
+//
 // Misma identidad que la página del curso: tipografía y tokens del sitio,
 // fondo crema, naranja solo en acentos (filete de la tarjeta, números, botón
 // principal). No mencionan el bono: la página no conoce el consecutivo.
@@ -13,7 +16,9 @@
 //   rechazado → tarjeta de la sesión, botón para volver al formulario
 
 import Base from '@layouts/Base.astro';
+import LimpiarDireccion from '@components/LimpiarDireccion.astro';
 import { business } from '@data/business';
+import { contenidoCurso } from '@data/meta-pixel';
 import {
   cursos,
   type Curso,
@@ -55,7 +60,9 @@ const sesion = e
 const esAprobado = resultado === 'aprobado';
 const esRechazado = resultado === 'rechazado';
 ---
-<Base title={`${r(T.titulo)} | Grupo LGO`} description={course.promesa} path={path} noindex={true}>
+<Base title={`${r(T.titulo)} | Grupo LGO`} description={course.promesa} path={path} noindex={true} pixelContenido={contenidoCurso(course)}>
+  <LimpiarDireccion guardar={['external_reference']} />
+  {esAprobado && <div data-confirmar-compra hidden></div>}
 
   <section class="section-roomy band-cream res">
     <div class="container-narrow">
@@ -109,6 +116,53 @@ const esRechazado = resultado === 'rechazado';
   </section>
 
 </Base>
+
+<script>
+  import { EVENTO_CONSENTIMIENTO } from '@data/analytics';
+  import { EVENTO_COMPRA, pixelPara } from '@data/meta-pixel';
+  import { PREFIJO_ENVIADA, confirmarCompra } from '@data/meta-compra';
+
+  const referencia = history.state?.lgoRetorno?.external_reference;
+
+  if (document.querySelector('[data-confirmar-compra]') && referencia && pixelPara(location.hostname)) {
+    const permitido = () => window.lgoConsentimiento?.()?.publicitarias === true;
+    let enCurso = false;
+
+    const iniciar = async () => {
+      if (enCurso || !permitido()) return;
+      enCurso = true;
+      await confirmarCompra({
+        permitido,
+        consultar: async () => {
+          const r = await fetch('/.netlify/functions/curso-estado', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ referencia }),
+            cache: 'no-store'
+          });
+          return r.ok ? r.json() : null;
+        },
+        yaEnviada: (id) => {
+          try { return localStorage.getItem(PREFIJO_ENVIADA + id) !== null; } catch { return false; }
+        },
+        marcar: (id) => {
+          try { localStorage.setItem(PREFIJO_ENVIADA + id, '1'); } catch { /* Meta descarta el repetido por eventID */ }
+        },
+        enviar: (detail) => window.dispatchEvent(new CustomEvent(EVENTO_COMPRA, { detail })),
+        esperar: (ms) => new Promise((ok) => setTimeout(ok, ms))
+      });
+      enCurso = false;
+    };
+
+    // Después de `load`: para entonces ya corrieron el banner y el pixel.
+    const arrancar = () => {
+      window.addEventListener(EVENTO_CONSENTIMIENTO, iniciar);
+      iniciar();
+    };
+    if (document.readyState === 'complete') arrancar();
+    else window.addEventListener('load', arrancar, { once: true });
+  }
+</script>
 
 <style>
   .res h1 { margin: 0 0 1rem; max-width: 22ch; }

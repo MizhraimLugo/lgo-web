@@ -26,6 +26,7 @@ import {
   avisoSimplificadoTextoPlano,
   tramosAvisoSimplificado
 } from './aviso-privacidad.ts';
+import { CATEGORIAS } from './analytics.ts';
 
 const MD = readFileSync(new URL('../content/legal/aviso-de-privacidad.md', import.meta.url), 'utf8');
 
@@ -111,4 +112,18 @@ test('las dos casillas son las del anexo y la de mercadotecnia es la opcional', 
 test('la leyenda de WhatsApp pide no mandar datos sensibles y enlaza el aviso', () => {
   assert.match(WHATSAPP_LEYENDA_PRIVACIDAD, /no enviar por este medio datos sensibles/);
   assert.ok(WHATSAPP_LEYENDA_PRIVACIDAD.endsWith(AVISO_PRIVACIDAD_ETIQUETA));
+});
+
+// ── Lo que se mide y lo que se avisa ──────────────────────────────
+
+test('el aviso y el panel de cookies declaran que Meta recibe inscripción, pago y monto', () => {
+  const panel = CATEGORIAS.find((c) => c.id === 'publicitarias')!.texto;
+  const viii = MD.match(/^- \*\*Publicitarias:.*$/m)?.[0] ?? '';
+  const transferencia = MD.match(/^\| Meta Platforms, Inc\..*$/m)?.[0] ?? '';
+  for (const texto of [panel, viii, transferencia]) {
+    assert.match(texto, /inicio de una inscripción/);
+    assert.match(texto, /pago/);
+    assert.match(texto, /monto/);
+  }
+  assert.match(MD, /^5\. Medir el resultado.*inscripciones a cursos y los pagos/m);
 });
