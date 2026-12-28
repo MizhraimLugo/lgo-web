@@ -45,7 +45,7 @@ export default async (req, context) => {
     const disp = await disponibilidad(store, curso);
     if (!disp.abierto) return responder(esJson, formulario, 409, { error: 'cerrado', motivo: disp.motivo });
 
-    const inscripcion = await crearInscripcion(store, curso, v.datos, { id: randomUUID() });
+    const inscripcion = await crearInscripcion(store, curso, v.datos, { id: randomUUID(), evento: randomUUID() });
     const pref = await preferenceApi().create({
       body: cuerpoPreferencia({ curso, inscripcion, base: baseUrl(req), titulo: curso.tituloCorto || curso.titulo })
     });

@@ -19,11 +19,15 @@ import assert from 'node:assert/strict';
 import {
   META_PIXEL_ID,
   pixelActivo,
+  pixelPara,
+  contenidoCurso,
+  parametros,
   CONTENT_NAME_M40,
   CONTENT_NAME_M40_AUTOEVALUACION,
   EVENTO_WHATSAPP,
   VENTANA_ANTIRREPETICION_MS
 } from './meta-pixel.ts';
+import { deducciones } from './cursos/deducciones.ts';
 
 // ── El interruptor ─────────────────────────────────────────────────
 
@@ -62,4 +66,31 @@ test('el evento de salida a WhatsApp lleva el prefijo del sitio', () => {
 
 test('la ventana contra repetición es de dos segundos', () => {
   assert.equal(VENTANA_ANTIRREPETICION_MS, 2000);
+});
+
+// ── Pixel real solo en el dominio real ─────────────────────────────
+
+test('el pixel real solo opera en lgo.mx; fuera, el de pruebas o ninguno', () => {
+  assert.equal(pixelPara('lgo.mx', 'REAL', 'PRUEBA'), 'REAL');
+  assert.equal(pixelPara('www.lgo.mx', 'REAL', 'PRUEBA'), 'REAL');
+  for (const host of ['deploy-preview-20--lgo-mx.netlify.app', 'lgo-mx.netlify.app', 'localhost', 'lgo.mx.ejemplo.com']) {
+    assert.equal(pixelPara(host, 'REAL', 'PRUEBA'), 'PRUEBA');
+    assert.equal(pixelPara(host, 'REAL', ''), '');
+    assert.equal(pixelPara(host, 'REAL', 'REAL'), '', 'el real capturado como de pruebas tampoco sirve');
+  }
+});
+
+// ── Contenido de los cursos ────────────────────────────────────────
+
+test('valor y moneda salen de la fuente del curso', () => {
+  assert.deepEqual(parametros(contenidoCurso(deducciones)), {
+    content_name: 'Deducciones que sí cuentan', value: 450, currency: 'MXN'
+  });
+  const otro = { ...deducciones, precio: { ...deducciones.precio!, monto: 999 } };
+  assert.equal(parametros(contenidoCurso(otro)).value, 999);
+});
+
+test('sin precio no viajan ni valor ni moneda', () => {
+  assert.deepEqual(parametros({ nombre: 'X' }), { content_name: 'X' });
+  assert.deepEqual(parametros({ nombre: 'X', valor: 1 }), { content_name: 'X' });
 });

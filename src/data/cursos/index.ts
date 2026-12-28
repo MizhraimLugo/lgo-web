@@ -18,7 +18,7 @@ import { checklist } from './checklist.ts';
 import type { Curso } from './tipos.ts';
 
 export type {
-  Curso, EstadoCurso, Edicion, Precio, Formato, Bono, Instructor, Pregunta, PuntoTemario, PaginaComercial
+  Curso, EstadoCurso, Edicion, Precio, Formato, Bono, Instructor, Pregunta, PuntoTemario, PaginaComercial, Recordatorio
 } from './tipos.ts';
 export * from './formato.ts';
 export * from './comercial.ts';

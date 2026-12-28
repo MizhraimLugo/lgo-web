@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   ESTATUS, COLUMNAS, procesarPago, disponibilidad, crearInscripcion, cuerpoPreferencia,
-  validarFormulario, limpiarPendientes, referenciaExterna, tomarConsecutivo, EN_PROCESO_MS
+  validarFormulario, limpiarPendientes, referenciaExterna, tomarConsecutivo, EN_PROCESO_MS,
+  estadoCompra, PLAZO_EVENTO_MS
 } from './cursos-registro.js';
 import { deducciones } from '../../src/data/cursos/deducciones.ts';
 
@@ -60,7 +61,7 @@ async function preparar(opts = {}) {
 }
 
 async function nuevoPago(store, extra = {}) {
-  const insc = await crearInscripcion(store, curso, datos, { id: uuid(), ahora: ANTES });
+  const insc = await crearInscripcion(store, curso, datos, { id: uuid(), evento: `evento-${sec}`, ahora: ANTES });
   return {
     insc,
     pago: {
@@ -101,6 +102,18 @@ test('notificación repetida: una sola fila y un solo aviso', async () => {
   assert.equal(r.resultado, 'repetido');
   assert.equal(hoja.filas.length, 1);
   assert.equal(avisos.enviados.filter((a) => a.tipo === 'pagoAprobado').length, 1);
+});
+
+test('confirmación al alumno fallida: el alta queda y otra notificación no la reintenta', async () => {
+  const { store, hoja, avisos, deps } = await preparar();
+  let intentos = 0;
+  avisos.alumno = async () => { intentos++; throw new Error('correo caído'); };
+  const { insc, pago } = await nuevoPago(store);
+  assert.equal((await procesarPago(deps, { curso, pago, ahora: ANTES })).resultado, ESTATUS.aprobado);
+  assert.equal((await procesarPago(deps, { curso, pago, ahora: ANTES })).resultado, 'repetido');
+  assert.equal(intentos, 1);
+  assert.equal(hoja.filas.length, 1);
+  assert.equal((await store.get(`inscripcion/${insc.id}`)).data.estado, 'pagada');
 });
 
 test('notificaciones simultáneas del mismo pago: una sola fila', async () => {
@@ -281,4 +294,61 @@ test('limpieza: borra pendientes de más de 30 días y conserva pagadas y recien
   assert.equal(await store.get(`inscripcion/${vieja.id}`), null);
   assert.ok(await store.get(`inscripcion/${reciente.id}`));
   assert.ok(await store.get(`inscripcion/${pagada.id}`));
+});
+
+// ── Estado para medir la compra (curso-estado) ──
+
+const PAGADO = new Date('2027-01-10T18:00:00Z');
+
+test('estado de compra: aprobada con valor, moneda y evento, y nada del alumno', async () => {
+  const { store, deps } = await preparar();
+  const { insc, pago } = await nuevoPago(store);
+  assert.deepEqual(await estadoCompra(store, curso, insc.id, PAGADO), { aprobada: false });
+  await procesarPago(deps, { curso, pago, ahora: ANTES });
+  await procesarPago(deps, { curso, pago, ahora: ANTES }); // repetida: mismo evento
+  assert.deepEqual(await estadoCompra(store, curso, insc.id, PAGADO), {
+    aprobada: true, valor: curso.precio.monto, moneda: curso.precio.moneda, evento: insc.evento
+  });
+});
+
+test('estado de compra: pendiente, rechazado, "Revisar" y desconocida responden igual', async () => {
+  const { store, deps } = await preparar();
+  for (const extra of [
+    { status: 'pending' }, { status: 'rejected' }, { transaction_amount: 1 },
+    { date_approved: '2027-02-25T00:00:30.000-06:00' } // fuera de cierre
+  ]) {
+    const { insc, pago } = await nuevoPago(store, extra);
+    await procesarPago(deps, { curso, pago, ahora: ANTES });
+    assert.deepEqual(await estadoCompra(store, curso, insc.id, PAGADO), { aprobada: false });
+  }
+  await store.set(`contador/${E.clave}`, { aprobados: E.cupo });
+  const lleno = await nuevoPago(store);
+  await procesarPago(deps, { curso, pago: lleno.pago, ahora: ANTES });
+  assert.deepEqual(await estadoCompra(store, curso, lleno.insc.id, PAGADO), { aprobada: false });
+  assert.deepEqual(await estadoCompra(store, curso, uuid(), PAGADO), { aprobada: false });
+});
+
+test('estado de compra: pasado el plazo, o sin identificador, ya no entrega evento', async () => {
+  const { store, deps } = await preparar();
+  const { insc, pago } = await nuevoPago(store);
+  await procesarPago(deps, { curso, pago, ahora: ANTES });
+  const tarde = await estadoCompra(store, curso, insc.id, new Date(PAGADO.getTime() + PLAZO_EVENTO_MS));
+  assert.equal(tarde.aprobada, true);
+  assert.equal('evento' in tarde, false);
+
+  const vieja = await crearInscripcion(store, curso, datos, { id: uuid(), ahora: ANTES });
+  await store.set(`inscripcion/${vieja.id}`, { ...vieja, estado: 'pagada', pagado: PAGADO.toISOString() });
+  assert.equal('evento' in (await estadoCompra(store, curso, vieja.id, PAGADO)), false);
+});
+
+test('curso-estado: referencia inválida o ajena, sin confirmar y sin caché', async () => {
+  const { default: estado } = await import('../functions/curso-estado.js');
+  const pedir = (cuerpo) => estado(new Request('https://x/', { method: 'POST', body: cuerpo }), {});
+  for (const c of ['', 'no json', '{}', '{"referencia":5}', JSON.stringify({ referencia: `CUR-OTRO-01:${uuid()}` })]) {
+    const r = await pedir(c);
+    assert.equal(r.status, 200);
+    assert.equal(r.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await r.json(), { aprobada: false });
+  }
+  assert.equal((await estado(new Request('https://x/'), {})).status, 405);
 });

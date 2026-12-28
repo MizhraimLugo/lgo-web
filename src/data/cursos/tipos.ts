@@ -52,6 +52,20 @@ export type Edicion = {
   bono?: Bono;
   /** Liga de pago (OT-2). Sin ella no hay botón de pago. */
   enlacePago?: string;
+  /** Recordatorios por correo a los inscritos pagados (OT-3). Los envía la
+   *  función programada curso-recordatorios. No se muestran. */
+  recordatorios?: Recordatorio[];
+};
+
+/** Recordatorio previo a la sesión (OT-3). Se programa con `diasAntes` +
+ *  `hora` (en la zona de la edición) o con `minutosAntes` del inicio. */
+export type Recordatorio = {
+  /** Plantilla de correo: '3-dias' | '1-dia' | '1-hora'. */
+  clave: 'tres-dias' | 'un-dia' | 'una-hora';
+  diasAntes?: number;
+  /** HH:MM, 24 horas, en la zona de la edición. */
+  hora?: string;
+  minutosAntes?: number;
 };
 
 export type Bono = {
@@ -59,6 +73,8 @@ export type Bono = {
   texto: string;
   /** Cuántos inscritos lo reciben. */
   limite: number;
+  /** Cómo y cuándo se agenda; lo lleva el correo de confirmación (OT-3). */
+  agenda?: string;
 };
 
 export type Instructor = {

@@ -49,7 +49,7 @@ export default async (req, context) => {
 
   try {
     const r = await procesarPago(
-      { store: almacen({ contexto: contextoDe(context) }), hoja: hojaGoogle(), avisos: avisosCorreo() },
+      { store: almacen({ contexto: contextoDe(context) }), hoja: hojaGoogle(), avisos: avisosCorreo({ contexto: contextoDe(context) }) },
       { curso, pago }
     );
     console.log('curso-webhook:', { pago: String(pago.id), status: pago.status, resultado: r.resultado, almacen: nombreAlmacen(contextoDe(context)) });

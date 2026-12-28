@@ -37,3 +37,35 @@ export function icsSesion(curso: Curso & { edicion: Edicion }, dominio: string):
   ];
   return lineas.join('\r\n') + '\r\n';
 }
+
+// ── Agregar al calendario en un toque (OT-3) ──
+// El .ics en Android solo se descarga (probado por Edgar desde WhatsApp el
+// 21-dic-2026). La página /cursos/<slug>/calendario/ ofrece además los
+// enlaces de Google Calendar y Outlook, que abren el evento ya lleno.
+
+/** Enlace "Agregar a Google Calendar" con el evento ya lleno. */
+export function enlaceGoogleCalendar(curso: Curso & { edicion: Edicion }): string {
+  const e = curso.edicion;
+  const q = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: `Curso ${curso.tituloCorto}`,
+    dates: `${utc(instanteISO(e, e.horaInicio))}/${utc(instanteISO(e, e.horaFin))}`,
+    location: curso.formato.texto,
+    ctz: e.zonaHoraria
+  });
+  return `https://calendar.google.com/calendar/render?${q.toString()}`;
+}
+
+/** Enlace "Agregar a Outlook" (Outlook.com / Microsoft 365 en la web). */
+export function enlaceOutlook(curso: Curso & { edicion: Edicion }): string {
+  const e = curso.edicion;
+  const q = new URLSearchParams({
+    path: '/calendar/action/compose',
+    rru: 'addevent',
+    subject: `Curso ${curso.tituloCorto}`,
+    startdt: new Date(instanteISO(e, e.horaInicio)).toISOString(),
+    enddt: new Date(instanteISO(e, e.horaFin)).toISOString(),
+    location: curso.formato.texto
+  });
+  return `https://outlook.live.com/calendar/0/deeplink/compose?${q.toString()}`;
+}

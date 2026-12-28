@@ -1,0 +1,36 @@
+---
+// Quita de la dirección los parámetros con los que regresa Mercado Pago
+// (número de pago, referencia, estatus…) ANTES de que cargue el pixel de Meta,
+// que manda la dirección completa de la página en cada evento.
+//
+// Va en línea y dentro del contenido de la página: los scripts empaquetados de
+// Astro son diferidos, así que este siempre corre primero. Lo que la página
+// necesita se guarda en `history.state.lgoRetorno`: sobrevive a una recarga,
+// solo existe en esa entrada del historial y no viaja a ningún lado.
+//
+// Se conservan los parámetros de campaña (fbclid y utm_*).
+
+export interface Props {
+  /** Parámetros que la página necesita y que pasan a history.state. */
+  guardar: string[];
+  /** Otros parámetros que pueden quedarse en la dirección. */
+  conservar?: string[];
+}
+const { guardar, conservar = [] } = Astro.props;
+---
+<script is:inline define:vars={{ guardar, conservar }}>
+  try {
+    const url = new URL(location.href);
+    const retorno = {};
+    let cambio = false;
+    for (const k of new Set(url.searchParams.keys())) {
+      if (k === 'fbclid' || k.startsWith('utm_') || conservar.includes(k)) continue;
+      if (guardar.includes(k)) retorno[k] = url.searchParams.get(k);
+      url.searchParams.delete(k);
+      cambio = true;
+    }
+    if (cambio) {
+      history.replaceState({ ...history.state, lgoRetorno: retorno }, '', url.pathname + url.search + url.hash);
+    }
+  } catch { /* sin history no hay nada que limpiar */ }
+</script>
