@@ -284,3 +284,16 @@ test('calendario .ics: hora de la sesión en UTC, sin enlace de videollamada', (
   assert.ok(l.includes('LOCATION:En vivo por videollamada'));
   assert.doesNotMatch(ics, /https?:\/\//);
 });
+
+test('calendario en un toque (OT-3): Google y Outlook con la hora de la sesión', async () => {
+  const { enlaceGoogleCalendar, enlaceOutlook } = await import('./calendario.ts');
+  const { urlPaginaCalendario } = await import('./inscripcion.ts');
+  assert.equal(urlPaginaCalendario(ded.slug), '/cursos/deducciones-que-si-cuentan/calendario/');
+  const g = new URL(enlaceGoogleCalendar(ded as never));
+  assert.equal(g.hostname, 'calendar.google.com');
+  assert.equal(g.searchParams.get('action'), 'TEMPLATE');
+  assert.equal(g.searchParams.get('dates'), '20270225T230000Z/20270226T020000Z');
+  const o = new URL(enlaceOutlook(ded as never));
+  assert.equal(o.searchParams.get('startdt'), '2027-02-25T23:00:00.000Z');
+  assert.equal(o.searchParams.get('enddt'), '2027-02-26T02:00:00.000Z');
+});

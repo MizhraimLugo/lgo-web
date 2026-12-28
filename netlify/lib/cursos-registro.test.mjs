@@ -103,6 +103,18 @@ test('notificación repetida: una sola fila y un solo aviso', async () => {
   assert.equal(avisos.enviados.filter((a) => a.tipo === 'pagoAprobado').length, 1);
 });
 
+test('confirmación al alumno fallida: el alta queda y otra notificación no la reintenta', async () => {
+  const { store, hoja, avisos, deps } = await preparar();
+  let intentos = 0;
+  avisos.alumno = async () => { intentos++; throw new Error('correo caído'); };
+  const { insc, pago } = await nuevoPago(store);
+  assert.equal((await procesarPago(deps, { curso, pago, ahora: ANTES })).resultado, ESTATUS.aprobado);
+  assert.equal((await procesarPago(deps, { curso, pago, ahora: ANTES })).resultado, 'repetido');
+  assert.equal(intentos, 1);
+  assert.equal(hoja.filas.length, 1);
+  assert.equal((await store.get(`inscripcion/${insc.id}`)).data.estado, 'pagada');
+});
+
 test('notificaciones simultáneas del mismo pago: una sola fila', async () => {
   const { store, hoja, deps } = await preparar();
   const { pago } = await nuevoPago(store);

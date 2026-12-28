@@ -8,7 +8,7 @@
 // fondo crema, naranja solo en acentos (filete de la tarjeta, números, botón
 // principal). No mencionan el bono: la página no conoce el consecutivo.
 //
-//   aprobado  → tarjeta de la sesión + calendario (.ics), Qué sigue, Mientras tanto
+//   aprobado  → tarjeta de la sesión + página de calendario (OT-3), Qué sigue, Mientras tanto
 //   pendiente → tarjeta de la sesión, Qué sigue (texto), Mientras tanto
 //   rechazado → tarjeta de la sesión, botón para volver al formulario
 
@@ -26,7 +26,7 @@ import {
   horarioConZona,
   rellenar,
   tieneComercial,
-  urlCalendario,
+  urlPaginaCalendario,
   urlCurso,
   urlInscripcion
 } from '@data/cursos/index.ts';
@@ -69,7 +69,7 @@ const esRechazado = resultado === 'rechazado';
             {sesion.map((t) => <li>{t}</li>)}
           </ul>
           {esAprobado && (
-            <a class="btn btn-primary" href={urlCalendario(course.slug)} download="sesion.ics">{T.calendario}</a>
+            <a class="btn btn-primary" href={urlPaginaCalendario(course.slug)}>{T.calendario}</a>
           )}
           {esRechazado && 'boton' in textos && (
             <a class="btn btn-primary" href={urlInscripcion(course.slug)}>{textos.boton}</a>

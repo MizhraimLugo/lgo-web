@@ -47,7 +47,7 @@ export const TEXTOS_INSCRIPCION = {
     titulo: 'Qué sigue',
     pasos: [
       'Te escribimos para confirmar tu lugar y enviarte tu factura si la pediste.',
-      'Unos días antes recibes el enlace de la sesión.',
+      'Una hora antes de la sesión recibes por correo el enlace para entrar.',
       'El {dia}, conéctate a las {horaInicio}' // {horaInicio} ya termina en "p.m."
     ]
   },
@@ -73,3 +73,22 @@ export const urlCalendario = (slug: string): string => `/cursos/${slug}/sesion.i
 
 /** Ruta del formulario de inscripción de un curso. */
 export const urlInscripcion = (slug: string): string => `/cursos/${slug}/inscripcion/`;
+
+/** Página para agregar la sesión al calendario en un toque (Google, Apple,
+ *  Outlook). Es el enlace que llevan los correos y los mensajes por WhatsApp
+ *  (OT-3). Para correo, usar la URL completa: business.url + urlPaginaCalendario(slug). */
+export const urlPaginaCalendario = (slug: string): string => `/cursos/${slug}/calendario/`;
+
+/** Textos de la página de calendario. */
+export const TEXTOS_CALENDARIO = {
+  titulo: 'Agrega la sesión a tu calendario',
+  texto: 'Elige tu calendario. Se abre con la fecha y la hora ya puestas; solo confirma para guardarla.',
+  google: 'Google Calendar',
+  googleNota: 'Android y Gmail',
+  apple: 'iPhone o Mac',
+  appleNota: 'Calendario de Apple',
+  outlook: 'Outlook',
+  outlookNota: 'Outlook.com o Microsoft 365',
+  otro: 'Otro calendario: descarga el archivo',
+  enlace: 'El enlace para entrar a la videollamada te llega por correo una hora antes de la sesión.'
+} as const;

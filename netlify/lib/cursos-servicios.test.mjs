@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { connectLambda } from '@netlify/blobs';
 import { almacen, nombreAlmacen, STORE, STORE_PRUEBAS, avisosCorreo } from './cursos-servicios.js';
 
-const FUNCIONES = ['curso-inscripcion', 'curso-webhook', 'curso-disponibilidad', 'curso-limpieza', 'curso-cierre-publicar'];
+const FUNCIONES = ['curso-inscripcion', 'curso-webhook', 'curso-disponibilidad', 'curso-limpieza', 'curso-cierre-publicar', 'curso-recordatorios', 'curso-reenviar'];
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64');
 
 /** Contexto como lo deja Netlify en el formato actual de funciones. */
@@ -71,7 +71,7 @@ test('formato clásico con connectLambda: reproduce el error de la vista previa'
   assert.equal(f.urls.length, 0);
 });
 
-test('las cinco funciones de cursos usan el formato actual y no connectLambda', () => {
+test('las funciones de cursos usan el formato actual y no connectLambda', () => {
   for (const nombre of FUNCIONES) {
     const codigo = readFileSync(new URL(`../functions/${nombre}.js`, import.meta.url), 'utf8');
     assert.match(codigo, /^export default async/m, `${nombre}: falta export default`);
