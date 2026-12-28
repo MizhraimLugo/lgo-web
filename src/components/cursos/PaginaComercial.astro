@@ -788,6 +788,22 @@ const subjectLabel = 'Lista de espera';
   // si la inscripción sigue abierta (fecha de cierre o cupo interno).
   const botonesPago = document.querySelectorAll<HTMLElement>('[data-inscribir]');
   const claveCurso = barra?.dataset.curso;
+
+  // Origen de campaña: pasa a la inscripción solo los cuatro utm_* de esta
+  // visita. No guarda nada en el navegador. Si falla, el enlace queda igual.
+  try {
+    const aqui = new URLSearchParams(location.search);
+    const utm = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].filter((k) => aqui.get(k));
+    if (utm.length) {
+      botonesPago.forEach((b) => {
+        const href = b.getAttribute('href');
+        if (!href) return;
+        const u = new URL(href, location.origin);
+        for (const k of utm) u.searchParams.set(k, (aqui.get(k) || '').slice(0, 200));
+        b.setAttribute('href', u.pathname + u.search + u.hash);
+      });
+    }
+  } catch { /* sin origen */ }
   if (botonesPago.length && claveCurso) {
     fetch(`/.netlify/functions/curso-disponibilidad?curso=${encodeURIComponent(claveCurso)}`, { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))

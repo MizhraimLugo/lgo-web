@@ -127,7 +127,7 @@ export async function disponibilidad(store, curso, ahora = new Date()) {
 
 /** `evento`: identificador aleatorio para medir la compra; no se deriva de
  *  ningún dato del alumno ni del pago. */
-export async function crearInscripcion(store, curso, datos, { id, evento, ahora = new Date() }) {
+export async function crearInscripcion(store, curso, datos, { id, evento, origen, ahora = new Date() }) {
   const inscripcion = {
     id,
     curso: curso.clave,
@@ -135,6 +135,7 @@ export async function crearInscripcion(store, curso, datos, { id, evento, ahora 
     ...datos,
     estado: 'pendiente',
     ...(evento ? { evento } : {}),
+    ...(origen ? { origen } : {}),
     creado: ahora.toISOString()
   };
   await store.set(PREFIJO_INSCRIPCION + id, inscripcion);
@@ -221,7 +222,7 @@ export function fechaHoraCDMX(iso) {
 export const COLUMNAS = [
   'Fecha y hora', 'Clave de edición', 'Nombre', 'Correo', 'Teléfono', 'Negocio',
   'Requiere factura', 'Medio de pago', 'Identificador del pago', 'Estatus',
-  'Consecutivo', 'Identificador de inscripción'
+  'Consecutivo', 'Identificador de inscripción', 'Origen'
 ];
 
 export function filaHoja({ inscripcion, pago, estatus, consecutivo }) {
@@ -237,8 +238,62 @@ export function filaHoja({ inscripcion, pago, estatus, consecutivo }) {
     String(pago.id),
     estatus,
     consecutivo ?? '',
-    inscripcion.id
+    inscripcion.id,
+    textoOrigen(inscripcion.origen)
   ];
+}
+
+// ── Origen de campaña ───────────────────────────────────────────
+// De qué campaña llegó la inscripción, solo para la columna "Origen" de la
+// hoja. Se toman únicamente estos cuatro parámetros de la visita en que la
+// persona se inscribe: nunca fbclid, la dirección completa, la IP ni otro
+// identificador. No se manda a Meta ni a los registros. Un valor raro o
+// vacío nunca impide la inscripción: se limpia o se descarta.
+
+export const PARAMS_ORIGEN = {
+  fuente: 'utm_source',
+  medio: 'utm_medium',
+  campana: 'utm_campaign',
+  anuncio: 'utm_content'
+};
+const LARGO_ORIGEN = 80;
+
+/** Limpia un valor: solo letras, números, espacio y _ - . | ( ), sin signo
+ *  inicial que una hoja lea como fórmula, y a lo más 80 caracteres. */
+export function limpiarValorOrigen(v) {
+  if (typeof v !== 'string') return '';
+  return v
+    .normalize('NFC')
+    .replace(/[^\p{L}\p{N} _\-.|()]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[-+=@\s]+/, '')
+    .slice(0, LARGO_ORIGEN)
+    .trim();
+}
+
+/** Toma los cuatro parámetros de la entrada (formulario o JSON). Devuelve
+ *  null si no hay ninguno utilizable. Nunca lanza. */
+export function leerOrigen(entrada) {
+  try {
+    const o = {};
+    for (const [campo, param] of Object.entries(PARAMS_ORIGEN)) {
+      const v = limpiarValorOrigen(entrada?.[param]);
+      if (v) o[campo] = v;
+    }
+    return Object.keys(o).length ? o : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Texto de la columna "Origen": fuente / medio / campaña / anuncio. Si falta
+ *  una parte dice "sin dato" en su lugar; sin ninguna, "Sin dato". No supone
+ *  "orgánico". */
+export function textoOrigen(origen) {
+  const partes = Object.keys(PARAMS_ORIGEN).map((k) => limpiarValorOrigen(origen?.[k]));
+  if (!partes.some(Boolean)) return 'Sin dato';
+  return partes.map((p) => p || 'sin dato').join(' / ');
 }
 
 // ── Consecutivo (escritura condicional) ─────────────────────────

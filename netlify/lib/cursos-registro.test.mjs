@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {
   ESTATUS, COLUMNAS, procesarPago, disponibilidad, crearInscripcion, cuerpoPreferencia,
   validarFormulario, limpiarPendientes, referenciaExterna, tomarConsecutivo, EN_PROCESO_MS,
-  estadoCompra, PLAZO_EVENTO_MS
+  estadoCompra, PLAZO_EVENTO_MS, leerOrigen, textoOrigen, limpiarValorOrigen
 } from './cursos-registro.js';
 import { deducciones } from '../../src/data/cursos/deducciones.ts';
 
@@ -351,4 +351,120 @@ test('curso-estado: referencia inválida o ajena, sin confirmar y sin caché', a
     assert.deepEqual(await r.json(), { aprobada: false });
   }
   assert.equal((await estado(new Request('https://x/'), {})).status, 405);
+});
+
+// ── Origen de campaña ───────────────────────────────────────────
+
+const UTM4 = { utm_source: 'fb', utm_medium: 'paid', utm_campaign: 'Curso deducciones', utm_content: 'Anuncio A' };
+
+async function pagoConOrigen(entrada) {
+  const { store, hoja, deps } = await preparar();
+  const insc = await crearInscripcion(store, curso, datos, { id: uuid(), evento: `evento-${sec}`, origen: leerOrigen(entrada), ahora: ANTES });
+  const pago = {
+    id: 100000 + sec, status: 'approved', transaction_amount: 450, currency_id: 'MXN',
+    payment_type_id: 'credit_card', payment_method_id: 'visa',
+    external_reference: referenciaExterna(E.clave, insc.id), date_approved: '2027-01-10T18:00:00.000Z'
+  };
+  await procesarPago(deps, { curso, pago, ahora: ANTES });
+  return { store, hoja, insc, pago, deps };
+}
+
+test('origen: columna M "Origen" al final; A-L sin cambios', () => {
+  assert.equal(COLUMNAS.length, 13);
+  assert.equal(COLUMNAS[12], 'Origen');
+  assert.equal(String.fromCharCode(64 + COLUMNAS.length), 'M');
+  assert.equal(COLUMNAS.indexOf('Identificador del pago'), 8); // existePago sigue en la columna I
+  assert.deepEqual(COLUMNAS.slice(0, 12), [
+    'Fecha y hora', 'Clave de edición', 'Nombre', 'Correo', 'Teléfono', 'Negocio',
+    'Requiere factura', 'Medio de pago', 'Identificador del pago', 'Estatus',
+    'Consecutivo', 'Identificador de inscripción'
+  ]);
+});
+
+test('origen: los cuatro parámetros llegan a la fila', async () => {
+  const { hoja, insc } = await pagoConOrigen(UTM4);
+  assert.equal(hoja.filas.length, 1);
+  assert.equal(hoja.filas[0][12], 'fb / paid / Curso deducciones / Anuncio A');
+  assert.equal(hoja.filas[0][11], insc.id);
+});
+
+test('origen: sin parámetros, "Sin dato"; no supone orgánico', async () => {
+  const { hoja, insc } = await pagoConOrigen({});
+  assert.equal(hoja.filas[0][12], 'Sin dato');
+  assert.equal('origen' in insc, false);
+});
+
+test('origen: algunos parámetros, se ve cuál falta', async () => {
+  const { utm_campaign, ...sinCampana } = UTM4;
+  assert.equal((await pagoConOrigen(sinCampana)).hoja.filas[0][12], 'fb / paid / sin dato / Anuncio A');
+  assert.equal((await pagoConOrigen({ utm_source: 'ig' })).hoja.filas[0][12], 'ig / sin dato / sin dato / sin dato');
+});
+
+test('origen: valores largos se recortan a 80 y nada empieza como fórmula', () => {
+  assert.equal(limpiarValorOrigen('a'.repeat(500)).length, 80);
+  for (const malo of ['=HYPERLINK("https://x","y")', '+1', '-2+3', '@SUMA(A1)', '  =1', '=-=@x']) {
+    const v = limpiarValorOrigen(malo);
+    assert.doesNotMatch(v, /^[=+\-@]/, malo);
+  }
+  assert.equal(limpiarValorOrigen('<script>alert(1)</script>'), 'script alert(1) script');
+  assert.equal(limpiarValorOrigen('Campaña_2027 | enero (v2)'), 'Campaña_2027 | enero (v2)');
+  const o = leerOrigen({ utm_source: '=' + 'x'.repeat(300), utm_medium: 'paid' });
+  assert.equal(o.fuente.length, 80);
+  assert.equal(o.medio, 'paid');
+});
+
+test('origen: solo los cuatro utm; fbclid y otros parámetros no se guardan', () => {
+  const o = leerOrigen({ ...UTM4, fbclid: 'IwAR123', utm_term: 'x', utm_id: '9', gclid: 'g', correo: 'a@b.mx' });
+  assert.deepEqual(o, { fuente: 'fb', medio: 'paid', campana: 'Curso deducciones', anuncio: 'Anuncio A' });
+});
+
+test('origen: entrada rara o vacía nunca lanza ni impide la inscripción', async () => {
+  for (const e of [null, undefined, 'texto', 5, [], { utm_source: 7 }, { utm_source: { a: 1 } }, { utm_source: '' }, { utm_source: '   ' }, { utm_source: '===' }]) {
+    assert.equal(leerOrigen(e), null, JSON.stringify(e));
+  }
+  const raro = Object.defineProperty({}, 'utm_source', { get() { throw new Error('x'); } });
+  assert.equal(leerOrigen(raro), null);
+  const { hoja } = await pagoConOrigen({ utm_source: { a: 1 }, utm_medium: ['x'] });
+  assert.equal(hoja.filas.length, 1);
+  assert.equal(hoja.filas[0][12], 'Sin dato');
+});
+
+test('origen: entrada directa a la inscripción (formulario sin JavaScript) se lee igual', () => {
+  const entrada = Object.fromEntries(new URLSearchParams('curso=deducciones&nombre=X&utm_source=ig&utm_medium=paid&utm_campaign=Cierre%20febrero&utm_content=Video%201'));
+  assert.deepEqual(leerOrigen(entrada), { fuente: 'ig', medio: 'paid', campana: 'Cierre febrero', anuncio: 'Video 1' });
+});
+
+test('origen: pago notificado dos veces, una sola fila con origen', async () => {
+  const { hoja, pago, deps } = await pagoConOrigen(UTM4);
+  await procesarPago(deps, { curso, pago, ahora: ANTES });
+  assert.equal(hoja.filas.length, 1);
+  assert.equal(hoja.filas[0][12], 'fb / paid / Curso deducciones / Anuncio A');
+});
+
+test('origen: inscripción guardada antes del cambio (sin campo origen) escribe "Sin dato"', async () => {
+  const { store, hoja, deps } = await preparar();
+  const id = uuid();
+  const anterior = { id, curso: curso.clave, claveEdicion: curso.edicion.clave, ...datos, estado: 'pendiente', evento: 'e', creado: ANTES.toISOString() };
+  await store.set(`inscripcion/${id}`, anterior);
+  const pago = {
+    id: 100000 + sec, status: 'approved', transaction_amount: 450, currency_id: 'MXN',
+    payment_type_id: 'credit_card', payment_method_id: 'visa',
+    external_reference: referenciaExterna(E.clave, id), date_approved: '2027-01-10T18:00:00.000Z'
+  };
+  const r = await procesarPago(deps, { curso, pago, ahora: ANTES });
+  assert.equal(r.resultado, ESTATUS.aprobado);
+  assert.equal(hoja.filas.length, 1);
+  assert.equal(hoja.filas[0][12], 'Sin dato');
+});
+
+test('origen: el estado de compra (lo que ve Meta) no lleva el origen', async () => {
+  const { store, insc } = await pagoConOrigen(UTM4);
+  const e = await estadoCompra(store, curso, insc.id, ANTES);
+  assert.doesNotMatch(JSON.stringify(e), /Curso deducciones|Anuncio A|utm|origen/i);
+});
+
+test('origen: textoOrigen vuelve a limpiar lo guardado', () => {
+  assert.equal(textoOrigen({ fuente: '=x', medio: 'paid' }), 'x / paid / sin dato / sin dato');
+  assert.equal(textoOrigen(null), 'Sin dato');
+  assert.equal(textoOrigen('basura'), 'Sin dato');
 });
