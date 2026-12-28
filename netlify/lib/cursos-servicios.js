@@ -153,7 +153,7 @@ export function hojaGoogle() {
   const base = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(id || '')}/values/`;
   const rango = (r) => encodeURIComponent(`'${pestana.replace(/'/g, "''")}'!${r}`);
   const colPago = String.fromCharCode(65 + COLUMNAS.indexOf('Identificador del pago')); // I
-  const ultima = String.fromCharCode(64 + COLUMNAS.length); // L
+  const ultima = String.fromCharCode(64 + COLUMNAS.length); // M
 
   async function llamar(url, opciones = {}) {
     if (!id) throw new Error('Falta CURSOS_SHEET_ID');

@@ -12,7 +12,7 @@
 import { randomUUID } from 'node:crypto';
 import { preferenceApi } from '../lib/mp.js';
 import { almacen, contextoDe, nombreAlmacen, baseUrl } from '../lib/cursos-servicios.js';
-import { validarFormulario, disponibilidad, crearInscripcion, cuerpoPreferencia } from '../lib/cursos-registro.js';
+import { validarFormulario, disponibilidad, crearInscripcion, cuerpoPreferencia, leerOrigen } from '../lib/cursos-registro.js';
 import { cursoPorClave } from '../../src/data/cursos/index.ts';
 
 export default async (req, context) => {
@@ -45,7 +45,9 @@ export default async (req, context) => {
     const disp = await disponibilidad(store, curso);
     if (!disp.abierto) return responder(esJson, formulario, 409, { error: 'cerrado', motivo: disp.motivo });
 
-    const inscripcion = await crearInscripcion(store, curso, v.datos, { id: randomUUID(), evento: randomUUID() });
+    // Origen de campaña (utm_*): solo para la hoja; nunca bloquea la inscripción.
+    const origen = leerOrigen(entrada);
+    const inscripcion = await crearInscripcion(store, curso, v.datos, { id: randomUUID(), evento: randomUUID(), origen });
     const pref = await preferenceApi().create({
       body: cuerpoPreferencia({ curso, inscripcion, base: baseUrl(req), titulo: curso.tituloCorto || curso.titulo })
     });

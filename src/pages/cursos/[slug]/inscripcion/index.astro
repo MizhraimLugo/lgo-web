@@ -295,6 +295,14 @@ const endpoint = '/.netlify/functions/curso-inscripcion';
       if (boton) boton.disabled = true;
       try {
         const datos = Object.fromEntries(new FormData(form).entries());
+        // Origen de campaña: los cuatro utm_* de la dirección, si los hay.
+        try {
+          const qs = new URLSearchParams(window.location.search);
+          for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) {
+            const v = qs.get(k);
+            if (v) datos[k] = v.slice(0, 200);
+          }
+        } catch { /* sin origen */ }
         const r = await fetch(form.action, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
