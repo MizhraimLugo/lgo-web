@@ -285,7 +285,7 @@ export const deducciones: Curso = {
         {
           pregunta: '¿Hasta cuándo puedo pedir la factura de un gasto?',
           respuesta:
-            'Hasta el día en que debes presentar tu declaración anual. Todo lo demás, como la forma de pago, tiene que estar bien hecho desde el momento del gasto.'
+            'Por regla general, la factura debe llevar fecha del mismo año en que hiciste el gasto. La ley te da hasta el día en que debes presentar tu declaración anual para tenerla en tu poder, pero no para que te la emitan con fecha del año siguiente. Lo demás, como la forma de pago, tiene que estar bien hecho desde el momento del gasto.'
         },
         {
           pregunta: '¿Una persona física deduce igual que una empresa?',

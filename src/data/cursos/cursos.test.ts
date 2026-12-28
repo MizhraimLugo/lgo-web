@@ -297,3 +297,16 @@ test('calendario en un toque (OT-3): Google y Outlook con la hora de la sesión'
   assert.equal(o.searchParams.get('startdt'), '2027-02-25T23:00:00.000Z');
   assert.equal(o.searchParams.get('enddt'), '2027-02-26T02:00:00.000Z');
 });
+
+test('pregunta 9 (OT-7c): plazo de la factura, igual en pantalla y en FAQPage', () => {
+  const nueva =
+    'Por regla general, la factura debe llevar fecha del mismo año en que hiciste el gasto. La ley te da hasta el día en que debes presentar tu declaración anual para tenerla en tu poder, pero no para que te la emitan con fecha del año siguiente. Lo demás, como la forma de pago, tiene que estar bien hecho desde el momento del gasto.';
+  const pregunta = '¿Hasta cuándo puedo pedir la factura de un gasto?';
+  const ld = jsonLdComercial(ded as never, sitio, { path, imagen: '/og.jpg', vigente: true });
+  const faq = (ld[2] as Record<string, any>).mainEntity as { name: string; acceptedAnswer: { text: string } }[];
+  const enLd = faq.filter((q) => q.name === pregunta);
+  assert.equal(enLd.length, 1);
+  assert.equal(enLd[0].acceptedAnswer.text, nueva);
+  assert.ok(textosComerciales(ded).some((t) => t === nueva), 'la respuesta visible es la nueva');
+  assert.doesNotMatch(JSON.stringify(ld), /Todo lo demás, como la forma de pago/);
+});
